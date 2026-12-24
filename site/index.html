@@ -26,7 +26,8 @@
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
-.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:28px}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 16px 56px;display:flex;flex-direction:column;gap:28px}
+.head+.stage{margin-top:-14px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gain);outline-offset:2px}
@@ -37,24 +38,26 @@ button{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .head{display:flex;flex-direction:column;gap:10px}
-.head h1{font-size:clamp(34px,7vw,56px);font-weight:800;font-stretch:112%;letter-spacing:-.01em}
-.head p{margin:0;max-width:62ch;color:var(--ink2)}
+.head h1{font-size:clamp(28px,4vw,40px);font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+.head p{margin:0;color:var(--ink2);font-size:15px;line-height:1.4}
 .modes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
 .seg button{border:0;background:none;padding:10px 14px;font-weight:600;cursor:pointer;min-height:44px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
+@media (max-width:599px){.head{gap:8px}.modes{gap:6px}.seg button{padding:8px 10px;font-size:14px}#stamp{display:none}.ctl{gap:6px 10px}.ctl .pills{gap:4px}.pills button{padding:8px 10px;font-size:13px}.plate{padding:12px;gap:10px}}
+@media (min-width:900px){.head{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:18px}.modes{grid-column:1/-1}}
 .stage{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:900px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:start}}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pills button{border:1px solid var(--line);background:none;border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer;min-height:40px}
 .pills button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
-body.move #pills-hold,body:not(.move) #pills-move{display:none}
+body.move #pills-hold{display:none}
 .time{display:flex;gap:10px;align-items:center}
 .time button{border:1px solid var(--line);background:none;border-radius:8px;min-width:64px;min-height:44px;cursor:pointer;font-weight:600}
 .time input{flex:1;min-width:0;accent-color:var(--gain);height:44px}
 .time output{font:500 13px/1.2 var(--mono);min-width:76px;text-align:right}
-.globe{width:100%;max-width:580px;aspect-ratio:1/1;margin:0 auto;display:block;touch-action:pan-y;cursor:grab;border-radius:8px}
+.globe{width:100%;max-width:min(580px,max(300px,100vh - 270px));aspect-ratio:1/1;margin:0 auto;display:block;touch-action:pan-y;cursor:grab;border-radius:8px}
 .globe:active{cursor:grabbing}
 body.flat .globe{cursor:default;max-width:none;aspect-ratio:2.1/1}
 body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
@@ -117,7 +120,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 
 <header class="head">
   <h1>Rating globe</h1>
-  <p>Where FIDE classical rating sits, country by country, and how it has moved since December 2023.</p>
+  <p>Which countries take chess rating points from which, and where FIDE rating sits.</p>
   <div class="modes">
     <div class="seg" role="group" aria-label="View">
       <button id="mode-move" aria-pressed="true">Gains and losses</button>
@@ -139,22 +142,26 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
       <button data-m="active" aria-pressed="false">Active players</button>
       <button data-m="mean" aria-pressed="false">Average rating</button>
     </div>
-    <div class="pills" id="pills-move" role="group" aria-label="Measure">
-      <button data-m="total" aria-pressed="true">Total points</button>
-      <button data-m="per" aria-pressed="false">Per active player</button>
-    </div>
     <div class="ctl" id="flow-ctl" hidden>
+      <div class="pills" id="pills-scope" role="group" aria-label="Which flows">
+        <button data-m="all" aria-pressed="true">All countries</button>
+        <button data-m="one" aria-pressed="false">One country</button>
+      </div>
       <div class="pills" id="pills-span" role="group" aria-label="Time covered" hidden>
         <button data-m="year" aria-pressed="true">12 months together</button>
         <button data-m="month" aria-pressed="false">Month by month</button>
       </div>
-      <div class="pills" id="pills-scope" role="group" aria-label="Which flows">
-        <button data-m="one" aria-pressed="true">One country</button>
-        <button data-m="all" aria-pressed="false">All countries</button>
-      </div>
+    </div>
+    <div class="time" id="time">
+      <button id="play" aria-label="Play through the months">Play</button>
+      <input type="range" id="month" min="0" max="1" value="1" aria-label="Month">
+      <output id="month-out" for="month"></output>
+    </div>
+    <canvas class="globe" id="globe" tabindex="0" role="img" aria-label="Map of chess federations. Drag the globe to spin it, tap a country to select it. The ranked list beside it holds the same figures."></canvas>
+    <div class="ctl" id="fine-ctl" hidden>
       <div class="pills" id="pills-dir" role="group" aria-label="Direction">
-        <button data-m="both" aria-pressed="true">Both ways</button>
-        <button data-m="net" aria-pressed="false">Net only</button>
+        <button data-m="net" aria-pressed="true">Net only</button>
+        <button data-m="both" aria-pressed="false">Both ways</button>
       </div>
       <label id="min-ctl">Hide flows under <input type="range" id="min" min="0" max="7" value="0"><output id="min-out" for="min"></output></label>
     </div>
@@ -164,12 +171,6 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
       <button data-m="asia" aria-pressed="false">Asia</button>
       <button data-m="americas" aria-pressed="false">Americas</button>
     </div>
-    <div class="time" id="time">
-      <button id="play" aria-label="Play through the months">Play</button>
-      <input type="range" id="month" min="0" max="1" value="1" aria-label="Month">
-      <output id="month-out" for="month"></output>
-    </div>
-    <canvas class="globe" id="globe" tabindex="0" role="img" aria-label="Map of chess federations. Drag the globe to spin it, tap a country to select it. The ranked list beside it holds the same figures."></canvas>
     <p class="at" id="at" aria-live="polite" hidden></p>
     <p class="key" id="key">Loading the rating lists…</p>
   </div>
@@ -247,7 +248,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const MINP=200, FLOOR=1400;
 
 let H,G,F=[],fedBy=new Map(),FL=null,land,borders,featById=new Map(),C={},dirty=true,tween=null,W=0,H2=0,R=0,dpr=1,visible=true,timer=null,M=0;
-const state={mode:'move',metric:'points',per:'total',k:0,sel:'IND',rot:[-48,-26],auto:!reduced,all:false,playing:false,shape:'globe',scope:'one',dir:'both',area:'world',min:0,hl:null,span:'month',list:'net'};
+const state={mode:'move',metric:'points',k:0,sel:'IND',rot:[-48,-26],auto:!reduced,all:false,playing:false,shape:'globe',scope:'all',dir:'net',area:'world',min:0,hl:null,span:'month',list:'net'};
 // Everything still is drawn once on a hidden canvas (ctx); only the moving dots are redrawn every frame (out).
 const cv=$('#globe'),out=cv.getContext('2d'),base=document.createElement('canvas'),ctx=base.getContext('2d');
 const globe=d3.geoOrthographic().clipAngle(90).precision(.5),flatMap=d3.geoNaturalEarth1().precision(.5),flat=()=>state.shape==='flat';
@@ -281,10 +282,9 @@ const METRICS={
   mean:{label:'Average rating',f:(x,k)=>x.active[k]>=MINP?Math.max(0,mean(x,k)-FLOOR):null,show:(x,k)=>nf.format(Math.round(mean(x,k))),sub:'Federations with '+MINP+' or more active players. Bars start at the 1400 floor.',key:'average rating above the 1400 floor (federations with '+MINP+'+ active players)'}
 };
 const MOVES={
-  total:{f:(x,k)=>cumPlayed(x,k),show:(x,k)=>signed(cumPlayed(x,k)),sub:'Rating points won or lost by playing games'},
-  per:{f:(x,k)=>x.active[k]>=MINP?cumPlayed(x,k)/x.active[k]:null,show:(x,k)=>signed1(cumPlayed(x,k)/x.active[k]),sub:'Points won or lost by playing games, per active player (federations with '+MINP+'+)'}
+  total:{f:(x,k)=>cumPlayed(x,k),show:(x,k)=>signed(cumPlayed(x,k)),sub:'Rating points won or lost by playing games'}
 };
-const cur=()=>state.mode==='hold'?METRICS[state.metric]:MOVES[state.per];
+const cur=()=>state.mode==='hold'?METRICS[state.metric]:MOVES.total;
 
 function colors(){const s=getComputedStyle(document.documentElement),g=n=>s.getPropertyValue(n).trim();C={ink:g('--ink'),ink2:g('--ink2'),line:g('--line'),ocean:g('--ocean'),land:g('--land'),gain:g('--gain'),loss:g('--loss'),card:g('--card')};dirty=true}
 function size(){const r=cv.getBoundingClientRect();if(!r.width)return;W=r.width;H2=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H2*dpr);base.width=cv.width;base.height=cv.height;
@@ -428,8 +428,8 @@ function renderBars(){
   else{shown=all.slice(0,12);const s=all.find(d=>d.f.c===state.sel);if(s&&s.rank>12){shown.push(s);gapAt=12}}
   const max=Math.max(...all.map(d=>Math.abs(d.v)),1e-9),span=year()?period():mlabel(H.months[0])+' to '+mlabel(H.months[state.k]);
   $('#bars-title').textContent=move?'Net points gained or lost':'Federations by '+METRICS[state.metric].label.toLowerCase();
-  let sub=move?MOVES[state.per].sub+', '+span+'.':METRICS[state.metric].sub+' '+mlabel(H.months[state.k])+' list.';
-  if(move&&state.per==='total'){let w=0;for(const f of F)w+=cumPlayed(f,state.k);sub+=' All federations together: '+signed(w)+'.'}
+  let sub=move?MOVES.total.sub+', '+span+'.':METRICS[state.metric].sub+' '+mlabel(H.months[state.k])+' list.';
+  if(move){let w=0;for(const f of F)w+=cumPlayed(f,state.k);sub+=' All federations together: '+signed(w)+'.'}
   if(net){const c=(FL.coverage||{})[fm()];$('#bars-title').textContent='Net points against other countries';sub='Points taken minus points given in relayed games, '+period()+'.'+(c&&c.fide_games?' About '+Math.round(c.games/c.fide_games*100)+'% of all rated games.':'')+' Tap a country to see only its flows.'}
   $('#bars-sub').textContent=sub;
   let h='';shown.forEach((d,i)=>{
@@ -502,8 +502,8 @@ function renderKey(){
     :'<span class="sw" style="background:var(--gain)"></span><b>Up</b> is net points won at the board '+(year()?'on the '+period():'since '+mlabel(H.months[0]))+'. <span class="sw" style="background:var(--loss)"></span><b>Down</b> is net lost.'+arcKey();
   $('#month-out').textContent=mlabel(H.months[state.k]);
 }
-function renderCtl(){const mv=state.mode==='move',has=!!FL&&(FL.flows||{})[fm()]!=null;
-  $('#flow-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-move').hidden=mv&&state.scope==='all'&&has;$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!allView();$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderAt()}
+function renderCtl(){const mv=state.mode==='move';
+  $('#flow-ctl').hidden=$('#fine-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!allView();$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderAt()}
 function renderAll(){renderCtl();renderBars();renderFed();renderKey();dirty=true}
 function select(c,spin){state.sel=c;state.auto=false;delete $('#readout').dataset.j;if(spin)spinTo(fedBy.get(c));renderBars();renderFed();renderKey();renderAt();dirty=true}
 function setShape(v){state.shape=v;state.auto=false;tween=null;$('#shape-globe').setAttribute('aria-pressed',v==='globe');$('#shape-flat').setAttribute('aria-pressed',v==='flat');frameMap()}
@@ -511,14 +511,14 @@ function frameMap(){document.body.classList.toggle('flat',flat());document.body.
 function setMode(m){state.mode=m;document.body.classList.toggle('move',m==='move');$('#mode-hold').setAttribute('aria-pressed',m==='hold');$('#mode-move').setAttribute('aria-pressed',m==='move');state.all=false;
   $('#month').min=m==='move'?1:0;if(year())state.k=Y.to;else if(m==='move'&&state.k<1)state.k=Math.min(1,M-1);$('#month').value=state.k;renderAll()}
 function stop(){state.playing=false;clearInterval(timer);$('#play').textContent='Play'}
-// A year has thousands of small flows, so it starts with those under 20 points hidden. The slider brings them back.
-function yearMin(){state.min=year()?4:0;$('#min').value=state.min}
+// A year has thousands of small flows, so it starts with those under 50 points hidden. The slider brings them back.
+function yearMin(){state.min=year()?5:0;$('#min').value=state.min}
 function setK(k){state.k=k;state.hl=null;$('#month').value=k;renderAll()}
 function pills(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.m;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);state.all=false;if(prop==='area')return frameMap();if(prop==='scope'||prop==='span')state.hl=null;if(prop==='span'){stop();state.k=Y.to;$('#month').value=state.k;yearMin()}renderAll()}}
 
 function wire(){
   $('#mode-hold').onclick=()=>setMode('hold');$('#mode-move').onclick=()=>setMode('move');
-  pills('#pills-hold','metric');pills('#pills-move','per');pills('#pills-scope','scope');pills('#pills-dir','dir');pills('#pills-area','area');pills('#pills-span','span');pills('#pills-list','list');
+  pills('#pills-hold','metric');pills('#pills-scope','scope');pills('#pills-dir','dir');pills('#pills-area','area');pills('#pills-span','span');pills('#pills-list','list');
   $('#shape-globe').onclick=()=>setShape('globe');$('#shape-flat').onclick=()=>setShape('flat');
   $('#min').oninput=e=>{state.min=+e.target.value;state.all=false;renderAll()};
   $('#rows').onclick=e=>{const b=e.target.closest('.row');if(!b)return;if(b.dataset.c){const c=b.dataset.c;if(!allView())return select(c,true);const off=state.hl&&state.hl.length===1&&state.hl[0]===c;state.hl=off?null:[c];return select(c,!off)}
