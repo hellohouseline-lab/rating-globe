@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rating globe</title>
-<meta name="description" content="Where FIDE chess rating sits, country by country, and how it has moved since December 2023. Built from FIDE's monthly standard rating lists.">
+<meta name="description" content="Which countries take FIDE rating points from which in over-the-board classical chess, and how it has moved since December 2023. No online games. Built from FIDE's monthly standard rating lists.">
 <meta property="og:title" content="Rating globe">
-<meta property="og:description" content="Where FIDE chess rating sits, country by country, and how it has moved since December 2023.">
+<meta property="og:description" content="Which countries take FIDE rating points from which in over-the-board classical chess. No online games.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='12' fill='%23bcc7d2'/%3E%3Cpath d='M13 18 16 2l3 16z' fill='%23257de0'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -125,7 +125,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 
 <header class="head">
   <h1>Rating globe</h1>
-  <p>Which countries take chess rating points from which, and where FIDE rating sits.</p>
+  <p>Which countries take rating points from which in over-the-board classical chess. No online games.</p>
   <div class="modes">
     <div class="seg" role="group" aria-label="View">
       <button id="mode-move" aria-pressed="true">Gains and losses</button>
@@ -177,8 +177,9 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
         <button data-m="net" aria-pressed="true">Net only</button>
         <button data-m="both" aria-pressed="false">Both ways</button>
       </div>
-      <label id="min-ctl">Hide flows under <input type="range" id="min" min="0" max="7" value="0"><output id="min-out" for="min"></output></label>
+      <label id="min-ctl"><span id="min-lab">Hide net flows under</span> <input type="range" id="min" min="0" max="7" value="0"><output id="min-out" for="min"></output></label>
     </div>
+    <p class="sub" id="min-note" hidden></p>
     <div class="pills" id="pills-area" role="group" aria-label="Part of the map" hidden>
       <button data-m="world" aria-pressed="true">World</button>
       <button data-m="europe" aria-pressed="false">Europe</button>
@@ -422,7 +423,7 @@ function renderFlowList(){
   const one=state.scope==='one',L=shownFlows(),shown=L.slice(0,state.all?MOST:15),n=c=>esc(fedBy.get(c).n),h=state.hl,max=L.length?L[0].v:1,at=c=>flag(c)+'<span class="fu">'+n(c)+'</span><span class="cd">'+esc(c)+'</span>';
   const b=one&&balance().get(state.sel);
   $('#bars-title').textContent=one?'Largest flows: '+fedBy.get(state.sel).n:'Largest flows';
-  $('#bars-sub').textContent=(b?'Net '+signed(b.got-b.gave)+' points. ':'')+nf.format(L.length)+(!one&&state.min?' flows of '+MINS[state.min]+' points or more':' flows')+', '+period()+'. Tap one to pick it out on the map.';
+  $('#bars-sub').textContent=(b?'Net '+signed(b.got-b.gave)+' points. ':'')+nf.format(L.length)+(!one&&state.min?(state.dir==='both'?' flows of ':' net flows of ')+MINS[state.min]+' points or more':' flows')+', '+period()+'. Tap one to pick it out on the map.';
   $('#rows').innerHTML=shown.map((d,i)=>'<button class="row flow" data-a="'+esc(d.a)+'" data-b="'+esc(d.b)+'"'+(h&&h[0]===d.a&&h[1]===d.b?' aria-current="true"':'')+' aria-label="'+n(d.a)+' to '+n(d.b)+', '+d.v+' points"><span class="rk">'+(i+1)+'</span><span class="nm">'+at(d.a)+'<span class="ar">→</span>'+at(d.b)+'</span><span class="tr"><i style="width:'+(d.v/max*100).toFixed(1)+'%"></i></span><span class="val">'+nf.format(d.v)+'</span></button>').join('')||'<p class="sub">'+(one?'No relayed games against other countries here.':'No flow is this large. Lower the limit to see more.')+'</p>';
   more(L.length,15);
   exportRows=L.map((d,i)=>({Rank:String(i+1),From:d.a+' '+fedBy.get(d.a).n,To:d.b+' '+fedBy.get(d.b).n,Points:String(d.v)}));
@@ -498,7 +499,7 @@ function arcKey(){
   if(!relayed())return' Arcs are that month\'s estimated transfers: the red end gives, the blue end receives.';
   const none=state.scope==='one'&&!shownFlows().length;
   if(none)return' <b>No arcs for '+esc(fedBy.get(state.sel).n)+'</b> in the relayed games on the '+period()+'.';
-  return' <b>Lines</b> run from the country that lost points (red end) to the one that took them (blue end). Thicker means more. '+nf.format(c.between)+' relayed games between countries'+(c.fide_games?', from about '+Math.round(c.games/c.fide_games*100)+'% of all rated games':'')+'.';
+  return' <b>Lines</b> run from the country that lost points (red end) to the one that took them (blue end). Thicker means more. '+nf.format(c.between)+' over-the-board games between countries, relayed live on Lichess'+(c.fide_games?', from about '+Math.round(c.games/c.fide_games*100)+'% of all rated games':'')+'.';
 }
 function renderKey(){
   const m=cur();
@@ -509,7 +510,12 @@ function renderKey(){
   $('#month-out').textContent=mlabel(H.months[state.k]);
 }
 function renderCtl(){const mv=state.mode==='move';
-  $('#flow-ctl').hidden=$('#fine-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!(mv&&allFlows().length);$('#pick-top').hidden=!(mv&&state.scope==='one');$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderAt()}
+  $('#flow-ctl').hidden=$('#fine-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!(mv&&allFlows().length);$('#pick-top').hidden=!(mv&&state.scope==='one');$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderMinNote();renderAt()}
+// What the limit measures: by default the gap left between two countries, not all the points that changed hands.
+function renderMinNote(){
+  const el=$('#min-note'),both=state.dir==='both'&&!!FL&&!!FL.gross,on=allView()&&relayed()&&!!FL.gross;el.hidden=!on;$('#min-lab').textContent=both?'Hide flows under':'Hide net flows under';if(!on)return;
+  const L=allFlows(),n=shownFlows().length,d=L[0],n2=c=>esc(fedBy.get(c).n),of=(a,b)=>(allFlows('both').find(x=>x.a===a&&x.b===b)||{v:0}).v;
+  el.innerHTML=(both?'Each direction has its own line. ':'A net flow is what is left between two countries after points each way cancel out. '+n2(d.a)+' gave '+n2(d.b)+' '+nf.format(of(d.a,d.b))+' and got '+nf.format(of(d.b,d.a))+' back, so that line is '+nf.format(d.v)+'. ')+'Showing '+nf.format(n)+' of '+nf.format(L.length)+' lines.'}
 function renderAll(){renderCtl();renderBars();renderFed();renderKey();dirty=true}
 function choose(c){state.hl=allView()?[c]:null;select(c,true)}
 function select(c,spin){state.sel=c;if(state.scope==='one'){state.hl=null;state.all=false}state.auto=false;delete $('#readout').dataset.j;if(spin)spinTo(fedBy.get(c));renderBars();renderFed();renderKey();renderAt();dirty=true}
@@ -569,7 +575,7 @@ Promise.all([get('data/holdings.json'),get('data/federations.json'),get('world-1
   topojson.feature(w,w.objects.countries).features.forEach(f=>featById.set(String(f.id).padStart(3,'0'),f));
   $('#stamp').textContent='FIDE standard lists, '+mlabel(H.months[0])+' to '+mlabel(H.months[M-1]);
   $('#src').insertAdjacentText('beforeend',' Last built '+(H.generated||'')+'.');
-  if(relayed())$('#src').insertAdjacentHTML('beforeend',' Flows: games from <a href="https://database.lichess.org/#broadcasts">Lichess broadcasts</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, turned into country totals and shared under the same licence. They cover relayed games only, so treat small flows as approximate. <a href="https://github.com/hellohouseline-lab/rating-globe#how-it-is-measured">How it is worked out</a>.');
+  if(relayed())$('#src').insertAdjacentHTML('beforeend',' Flows: over-the-board tournament games from <a href="https://database.lichess.org/#broadcasts">Lichess broadcasts</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, turned into country totals and shared under the same licence. They cover relayed games only, so treat small flows as approximate. <a href="https://github.com/hellohouseline-lab/rating-globe#how-it-is-measured">How it is worked out</a>.');
   buildYear();if(Y)state.span='year';yearMin();
   wire();colors();size();setMode('move');
   new ResizeObserver(size).observe(cv);

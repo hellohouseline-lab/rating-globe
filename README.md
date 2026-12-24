@@ -1,6 +1,6 @@
 # Rating globe
 
-Where FIDE classical rating sits, country by country, and how it has moved since December 2023.
+Which countries take FIDE rating points from which in over-the-board classical chess, and how it has moved since December 2023. No online games: Lichess is only the source of live relays from in-person tournaments.
 
 **Live site:** https://hellohouseline-lab.github.io/rating-globe/
 
@@ -35,7 +35,7 @@ The arcs come from over-the-board games relayed on Lichess. `pipeline/build_broa
 
 The site has the 36 lists from January 2024 to December 2026 (games from December 2023 to November 2026). Coverage is about 1% to 5% of FIDE rated games up to April 2024, because few relayed games carried player IDs then, and 7% to 18% since. It leans towards stronger events. Each run also redoes the month before, because FIDE rates some events a month late. To build several months: `--from 2023-12 --month 2026-11 --min-games 500` (January 2024 has only 858 usable games). Relayed games are CC BY-SA 4.0 from database.lichess.org, so `site/data/flows.json` is shared under CC BY-SA 4.0 too. There are no keys or passwords in this project.
 
-The page opens on **Gains and losses** with the latest **12 months** added up; **3 years** adds up everything (both are summed in the browser from the monthly data); **Month by month** brings back the slider and Play. It shows **All countries** and **Net only**, with a ranking of countries by net points; the small flows are hidden until you lower the limit under the map. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side. Zoom with the buttons, a pinch, a double click or the + and - keys.
+The page opens on **Gains and losses** with the latest **12 months** added up; **3 years** adds up everything (both are summed in the browser from the monthly data); **Month by month** brings back the slider and Play. It shows **All countries** and **Net only**, with a ranking of countries by net points; the small flows are hidden until you lower the limit under the map. That limit is on the net flow between two countries (what is left after points each way cancel out), not on all the points that changed hands. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side. Zoom with the buttons, a pinch, a double click or the + and - keys.
 
 ## How it is measured
 
