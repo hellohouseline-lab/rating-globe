@@ -1,0 +1,47 @@
+# Rating globe
+
+Where FIDE classical rating sits, country by country, and how it has moved since December 2023.
+
+**Live site:** https://hellohouseline-lab.github.io/rating-globe/
+
+A static site (`site/`) plus one script (`pipeline/build_holdings.py`) that turns FIDE's monthly standard rating lists into federation totals. A GitHub Action runs the script each month, saves the result to `site/data/holdings.json` and publishes the site to GitHub Pages. The arcs are not part of that job yet: add each new month by hand (see Arcs), then push.
+
+## How it works
+
+1. On the 2nd and 6th of each month the action downloads any monthly list it has not seen yet from `ratings.fide.com/download/`.
+2. Each list is totalled by federation: rated players, active players, their rating points, points above the 1400 floor, top rating, players on K=40.
+3. Each list is compared with the month before, and every federation's change in points is split into games played, new players, players returning, players going inactive, federation transfers and the March 2024 adjustment. The script stops if the parts do not add up to the change.
+4. Only federation totals are saved. No player rows are stored.
+
+## Run it yourself
+
+    python pipeline/build_holdings.py --out site/data
+    python -m http.server --directory site 8000
+
+The first run downloads 37 lists (about 480 MB in total, a few seconds apart) and takes roughly ten minutes. Later runs fetch only the new month and the one before it.
+
+`tests/make_fixture.py` writes small made-up lists in FIDE's file layout for testing offline:
+
+    python tests/make_fixture.py /tmp/fx/download
+    python -m http.server --directory /tmp/fx 8799 &
+    python pipeline/build_holdings.py --out /tmp/out --base-url http://localhost:8799/download --end 2024-05 --pause 0
+
+## Arcs
+
+The arcs come from over-the-board games relayed on Lichess. `pipeline/build_broadcast_flows.py` downloads one month of relayed games and the FIDE lists either side of it, works out each player's rating change, and adds the month to `site/data/flows.json`. It needs Python 3.14 or newer.
+
+    python3 pipeline/build_broadcast_flows.py --month 2026-11
+    python3 tests/test_broadcast_flows.py
+
+The site has the 12 lists from January to December 2026 (games from December 2025 to November 2026). Coverage is about 7% to 17% of FIDE rated games, depending on the month, and leans towards stronger events. Each run also redoes the month before, because FIDE rates some events a month late. To build several months: `--from 2025-12 --month 2026-11`. Relayed games are CC BY-SA 4.0 from database.lichess.org, so `site/data/flows.json` is shared under CC BY-SA 4.0 too. There are no keys or passwords in this project.
+
+On the page, open **Gains and losses**, then choose **All countries** to see every flow at once. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side.
+
+### Older route, paused
+
+
+`pipeline/crawl_flows.py` reads FIDE's tournament pages, up to two requests per event (the information page for the time control, then the report if it was standard), and writes `site/data/flows.json`. The globe draws arcs as soon as that file exists. Home and abroad totals are exact sums. The arcs are estimates: inside each event, points lost are shared among the federations that gained. Only federation totals per event are cached. Test it with `python tests/test_flows.py`.
+
+## Credit
+
+Ratings data © FIDE, from the monthly standard rating lists at ratings.fide.com. Map outlines from Natural Earth via world-atlas. Federation coordinates and names are in `site/data/federations.json`.

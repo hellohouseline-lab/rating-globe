@@ -1,0 +1,27 @@
+name: Probe FIDE result pages
+
+# Manual, one-off. Saves a few of FIDE's tournament and game pages so the
+# country-to-country flow parser can be written against the real thing.
+on:
+  workflow_dispatch:
+    inputs:
+      country:
+        description: "Federation code"
+        default: "ESP"
+      period:
+        description: "Rating period (first of the month)"
+        default: "2026-11-01"
+      player:
+        description: "A FIDE ID that played in that period"
+        default: "46616543"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python pipeline/probe_fide.py "${{ inputs.country }}" "${{ inputs.period }}" "${{ inputs.player }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fide-probe
+          path: probe/
