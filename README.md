@@ -4,11 +4,11 @@ Where FIDE classical rating sits, country by country, and how it has moved since
 
 **Live site:** https://hellohouseline-lab.github.io/rating-globe/
 
-A static site (`site/`) plus one script (`pipeline/build_holdings.py`) that turns FIDE's monthly standard rating lists into federation totals. A GitHub Action runs the script each month, saves the result to `site/data/holdings.json` and publishes the site to GitHub Pages. The arcs are not part of that job yet: add each new month by hand (see Arcs), then push.
+A static site (`site/`) plus one script (`pipeline/build_holdings.py`) that turns FIDE's monthly standard rating lists into federation totals. A GitHub Action runs the script each month, saves the result to `site/data/holdings.json` and publishes the site to GitHub Pages. The same job adds the new month of arcs once Lichess has published its games.
 
 ## How it works
 
-1. On the 2nd and 6th of each month the action downloads any monthly list it has not seen yet from `ratings.fide.com/download/`.
+1. On the 2nd, 6th, 12th and 18th of each month the action downloads any monthly list it has not seen yet from `ratings.fide.com/download/`.
 2. Each list is totalled by federation: rated players, active players, their rating points, points above the 1400 floor, top rating, players on K=40.
 3. Each list is compared with the month before, and every federation's change in points is split into games played, new players, players returning, players going inactive, federation transfers and the March 2024 adjustment. The script stops if the parts do not add up to the change.
 4. Only federation totals are saved. No player rows are stored.
@@ -33,7 +33,7 @@ The arcs come from over-the-board games relayed on Lichess. `pipeline/build_broa
     python3 pipeline/build_broadcast_flows.py --month 2026-11
     python3 tests/test_broadcast_flows.py
 
-The site has the 36 lists from January 2024 to December 2026 (games from December 2023 to November 2026). Coverage is about 1% to 5% of FIDE rated games up to April 2024, because few relayed games carried player IDs then, and 7% to 18% since. It leans towards stronger events. Each run also redoes the month before, because FIDE rates some events a month late. To build several months: `--from 2023-12 --month 2026-11`. Relayed games are CC BY-SA 4.0 from database.lichess.org, so `site/data/flows.json` is shared under CC BY-SA 4.0 too. There are no keys or passwords in this project.
+The site has the 36 lists from January 2024 to December 2026 (games from December 2023 to November 2026). Coverage is about 1% to 5% of FIDE rated games up to April 2024, because few relayed games carried player IDs then, and 7% to 18% since. It leans towards stronger events. Each run also redoes the month before, because FIDE rates some events a month late. To build several months: `--from 2023-12 --month 2026-11 --min-games 500` (January 2024 has only 858 usable games). Relayed games are CC BY-SA 4.0 from database.lichess.org, so `site/data/flows.json` is shared under CC BY-SA 4.0 too. There are no keys or passwords in this project.
 
 The page opens on **Gains and losses** with the latest **12 months** added up; **3 years** adds up everything (both are summed in the browser from the monthly data); **Month by month** brings back the slider and Play. It shows **All countries** and **Net only**, with a ranking of countries by net points; the small flows are hidden until you lower the limit under the map. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side.
 

@@ -72,6 +72,13 @@ assert abs(top("2025.09.10") - 1.6) < 1e-9 and top("2025.10.10") < .2   # 2650 a
 # March 2024: FIDE raised ratings under 2000 after counting the games
 up = b.check({1: [10.0, 1, 40]}, {1: ("IND", 1500, True, 40, 0)}, {1: ("IND", 1706, True, 40, 1)}, "2024-03")
 assert abs(up[1]) < 1e-6
+# the monthly job: what is missing, seen from a given day
+import datetime
+day = datetime.date.fromisoformat
+assert b.missing({"2026-11": [], "2026-12": []}, day("2026-12-31")) is None
+assert b.missing({"2026-11": [], "2026-12": []}, day("2027-01-02")) == ("2026-11", "2026-12")   # December again, then January
+assert b.missing({"2026-12": []}, day("2027-03-06")) == ("2026-11", "2027-02")                   # catches up after a gap
+assert b.missing({"2026-12": [], "2027-01": []}, day("2027-01-18")) is None and b.missing({}, day("2027-01-02")) is None
 assert b.prev_month("2026-01") == "2025-12"
 assert b.next_month("2026-12") == "2027-01" and b.next_month("2026-11") == "2026-12"
 print("broadcast flows: ok (FIDE table, time controls, duplicates, filters, K gap, check)")

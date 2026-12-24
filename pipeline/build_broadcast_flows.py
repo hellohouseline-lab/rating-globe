@@ -21,6 +21,8 @@ whose result clearly disagrees with FIDE's list. Only federation totals are writ
 Needs Python 3.14 or newer (zstd). Standard library only.
   python pipeline/build_broadcast_flows.py --month 2026-11
   python pipeline/build_broadcast_flows.py --from 2025-12 --month 2026-11   several months in a row
+  python pipeline/build_broadcast_flows.py --latest   whatever is missing, up to last month; does nothing until
+                                                      both Lichess's games and FIDE's list are out (the monthly job)
 It always reads one month more at the start, for the events that ran on from it.
 """
 import argparse
@@ -33,12 +35,14 @@ import os
 import re
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_holdings as lists  # noqa: E402
 
+AGENT = {"User-Agent": "rating-globe/1.0 (monthly federation totals)"}
 SOURCE = "https://database.lichess.org/broadcast/lichess_db_broadcast_{month}.pgn.zst"
 # FIDE table 8.1.2: the largest difference that still gives .50, .51, .52 ... .99
 TABLE = [3, 10, 17, 25, 32, 39, 46, 53, 61, 68, 76, 83, 91, 98, 106, 113, 121, 129, 137, 145, 153, 162, 170, 179, 188,
@@ -380,10 +384,43 @@ def next_month(m):
 
 
 def fetch(url, dest):
-    req = urllib.request.Request(url, headers={"User-Agent": "rating-globe/1.0 (monthly federation totals)"})
-    with urllib.request.urlopen(req, timeout=180) as r, open(dest, "wb") as fh:
-        while chunk := r.read(1 << 20):
-            fh.write(chunk)
+    req = urllib.request.Request(url, headers=AGENT)
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r, open(dest, "wb") as fh:
+                size = 0
+                while chunk := r.read(1 << 20):
+                    size += fh.write(chunk)
+                if size != int(r.headers.get("Content-Length") or size):
+                    raise OSError(f"{url}: cut short at {size} bytes")
+            return
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or attempt == 3:  # refused or missing: do not ask again
+                raise
+        except OSError:
+            if attempt == 3:
+                raise
+        time.sleep(10 * (attempt + 1))
+
+
+def published(url):
+    """Whether a file is there yet. Anything but a plain yes or "not found" is an error."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT, method="HEAD"), timeout=60):
+            return True
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False
+        raise
+
+
+def missing(booked, today):
+    """(first, last) month of games to work out, or None when every list up to this month's is done.
+    booked: the lists already in flows.json. The newest of them is redone, now that its late events can be settled."""
+    last = prev_month(today.strftime("%Y-%m"))
+    if not booked or max(booked) >= next_month(last):
+        return None
+    return prev_month(max(booked)), last
 
 
 def load(path_or_none, month):
@@ -407,13 +444,17 @@ def open_games(path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--month", required=True, help="month the games were played, e.g. 2026-11")
+    ap.add_argument("--month", help="month the games were played, e.g. 2026-11")
     ap.add_argument("--from", dest="first", help="start at this month and work up to --month (default: the month before, whose events may only now be settled)")
+    ap.add_argument("--latest", action="store_true", help="work out which months are missing and add them if their sources are out")
     ap.add_argument("--games-dir", help="folder with YYYY-MM.pgn.zst files, instead of downloading")
     ap.add_argument("--lists-dir", help="folder with FIDE's XML lists as YYYY-MM.zip, instead of downloading")
     ap.add_argument("--min-games", type=int, default=1000, help="refuse to write a month with fewer usable games")
+    ap.add_argument("--min-match", type=float, default=.6, help="refuse to write if a smaller share of checked players match FIDE exactly")
     ap.add_argument("--out", default="site/data/flows.json")
     a = ap.parse_args()
+    if bool(a.month) == a.latest:
+        ap.error("give either --month or --latest")
 
     def players(month):
         return load(a.lists_dir and os.path.join(a.lists_dir, month + ".zip"), month)
@@ -424,6 +465,18 @@ def main():
             old = json.load(fh)
         if old.get("method") == "broadcast-games":
             data.update(old)
+    if a.latest:
+        todo = missing(data["flows"], datetime.date.today())
+        if not todo:
+            print("flows.json already has every month")
+            return 0
+        a.first, a.month = todo
+        sources = [SOURCE.format(month=a.month), lists.urls_for(lists.BASE, next_month(a.month))[0][0]]
+        late = [u for u in sources if not published(u)]
+        if late:
+            print("not published yet, trying again on the next run: " + ", ".join(late))
+            return 0
+        print(f"adding games of {a.first} to {a.month}")
     first = a.first or prev_month(a.month)
     if first > a.month:
         ap.error("--from is after --month")
@@ -473,6 +526,8 @@ def main():
             exact = sum(abs(x) <= .501 for x in off) / max(len(off), 1)
             print(f"used {used:,} of about {total:,.0f} games on FIDE's {booked} list: about {used / total:.0%}")
             print(f"check: {len(off):,} players had every rated game relayed; {exact:.1%} match FIDE's published change exactly")
+            if len(off) >= 200 and exact < a.min_match:
+                raise RuntimeError(f"only {exact:.1%} match on the {booked} list: nothing written")
         else:
             exact = None
             print(f"no FIDE list for {booked} yet: events cannot be checked against it")

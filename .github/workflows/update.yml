@@ -2,13 +2,17 @@ name: Update data and publish
 
 on:
   schedule:
-    - cron: "23 5 2,6 * *"   # 2nd and 6th of each month, after FIDE publishes the new list
+    - cron: "23 5 2,6,12,18 * *"   # FIDE's list is out by the 1st; Lichess's games can take until mid-month
   workflow_dispatch:
     inputs:
       rebuild:
-        description: "Rebuild every month from scratch"
+        description: "Rebuild every month of holdings from scratch"
         type: boolean
         default: false
+      flows_month:
+        description: "Work out the arcs again for games of this month, e.g. 2026-11 (also redoes the month before)"
+        type: string
+        default: ""
   push:
     branches: [main]
     paths: ["site/**", "pipeline/**", ".github/workflows/update.yml"]
@@ -26,13 +30,29 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      flows: ${{ steps.flows.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
+      - name: Test the arcs script
+        run: python tests/test_broadcast_flows.py
       - name: Build holdings from FIDE's monthly lists
         run: python pipeline/build_holdings.py --out site/data ${{ inputs.rebuild && '--rebuild' || '' }}
+      - name: Add the newest month of arcs
+        id: flows
+        if: github.event_name != 'push'
+        continue-on-error: true   # a problem here must not hold back the holdings; the last job reports it
+        env:
+          MONTH: ${{ inputs.flows_month }}
+        run: |
+          if [ -n "$MONTH" ]; then
+            python pipeline/build_broadcast_flows.py --month "$MONTH"
+          else
+            python pipeline/build_broadcast_flows.py --latest
+          fi
       - name: Save new data to the repository
         run: |
           git config user.name "github-actions[bot]"
@@ -52,3 +72,11 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  report:   # fails, so that GitHub sends an email, when the arcs could not be built
+    needs: build
+    if: needs.build.outputs.flows == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::The new month of arcs could not be built. See the build job. The site still shows the arcs it had."
+          exit 1
