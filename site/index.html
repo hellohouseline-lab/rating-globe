@@ -112,7 +112,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 .credit{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)} .credit p{margin:0 0 4px} .credit a{color:inherit;display:inline-block;padding:4px 0}
 </style>
 </head>
-<body>
+<body class="move">
 <div class="wrap">
 
 <header class="head">
@@ -120,8 +120,8 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
   <p>Where FIDE classical rating sits, country by country, and how it has moved since December 2023.</p>
   <div class="modes">
     <div class="seg" role="group" aria-label="View">
-      <button id="mode-hold" aria-pressed="true">Holdings</button>
-      <button id="mode-move" aria-pressed="false">Gains and losses</button>
+      <button id="mode-move" aria-pressed="true">Gains and losses</button>
+      <button id="mode-hold" aria-pressed="false">Holdings</button>
     </div>
     <div class="seg" role="group" aria-label="Map shape">
       <button id="shape-globe" aria-pressed="true">Globe</button>
@@ -144,6 +144,10 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
       <button data-m="per" aria-pressed="false">Per active player</button>
     </div>
     <div class="ctl" id="flow-ctl" hidden>
+      <div class="pills" id="pills-span" role="group" aria-label="Time covered" hidden>
+        <button data-m="year" aria-pressed="true">12 months together</button>
+        <button data-m="month" aria-pressed="false">Month by month</button>
+      </div>
       <div class="pills" id="pills-scope" role="group" aria-label="Which flows">
         <button data-m="one" aria-pressed="true">One country</button>
         <button data-m="all" aria-pressed="false">All countries</button>
@@ -152,7 +156,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
         <button data-m="both" aria-pressed="true">Both ways</button>
         <button data-m="net" aria-pressed="false">Net only</button>
       </div>
-      <label id="min-ctl">Hide flows under <input type="range" id="min" min="0" max="6" value="0"><output id="min-out" for="min"></output></label>
+      <label id="min-ctl">Hide flows under <input type="range" id="min" min="0" max="7" value="0"><output id="min-out" for="min"></output></label>
     </div>
     <div class="pills" id="pills-area" role="group" aria-label="Part of the map" hidden>
       <button data-m="world" aria-pressed="true">World</button>
@@ -160,7 +164,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
       <button data-m="asia" aria-pressed="false">Asia</button>
       <button data-m="americas" aria-pressed="false">Americas</button>
     </div>
-    <div class="time">
+    <div class="time" id="time">
       <button id="play" aria-label="Play through the months">Play</button>
       <input type="range" id="month" min="0" max="1" value="1" aria-label="Month">
       <output id="month-out" for="month"></output>
@@ -172,6 +176,10 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
   <div class="plate">
     <h2 id="bars-title">Federations ranked</h2>
     <p class="sub" id="bars-sub"></p>
+    <div class="pills" id="pills-list" role="group" aria-label="What to list" hidden>
+      <button data-m="net" aria-pressed="true">Countries</button>
+      <button data-m="flows" aria-pressed="false">Largest flows</button>
+    </div>
     <div class="rows" id="rows"></div>
     <button class="more" id="more">Show all</button>
   </div>
@@ -239,16 +247,33 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const MINP=200, FLOOR=1400;
 
 let H,G,F=[],fedBy=new Map(),FL=null,land,borders,featById=new Map(),C={},dirty=true,tween=null,W=0,H2=0,R=0,dpr=1,visible=true,timer=null,M=0;
-const state={mode:'hold',metric:'points',per:'total',k:0,sel:'IND',rot:[-48,-26],auto:!reduced,all:false,playing:false,shape:'globe',scope:'one',dir:'both',area:'world',min:0,hl:null};
+const state={mode:'move',metric:'points',per:'total',k:0,sel:'IND',rot:[-48,-26],auto:!reduced,all:false,playing:false,shape:'globe',scope:'one',dir:'both',area:'world',min:0,hl:null,span:'month',list:'net'};
 // Everything still is drawn once on a hidden canvas (ctx); only the moving dots are redrawn every frame (out).
 const cv=$('#globe'),out=cv.getContext('2d'),base=document.createElement('canvas'),ctx=base.getContext('2d');
 const globe=d3.geoOrthographic().clipAngle(90).precision(.5),flatMap=d3.geoNaturalEarth1().precision(.5),flat=()=>state.shape==='flat';
 const AREAS={world:[[-170,0],[180,0],[0,78],[0,-50]],europe:[[-11,36],[45,36],[-11,66],[45,66]],asia:[[45,-8],[145,-8],[45,52],[145,52]],americas:[[-125,-40],[-35,-40],[-125,52],[-35,52]]};
-const MINS=[1,2,5,10,20,50,100];
+const MINS=[1,2,5,10,20,50,100,200];
 let proj=globe;const path=d3.geoPath(proj,ctx),grat=d3.geoGraticule10();
 
 const mean=(f,k)=>f.active[k]?f.sum[k]/f.active[k]:0;
-const cumPlayed=(f,k)=>f.cum[k];
+// The last 12 months with flows can be shown as one total. It is stored beside the months under the key "year".
+let Y=null;
+const year=()=>!!Y&&state.mode==='move'&&state.span==='year';
+const fm=()=>year()?'year':H.months[state.k];
+const fromK=()=>year()?Y.from:0;
+const range=(a,b)=>a.slice(0,4)===b.slice(0,4)?MON[+a.slice(5)-1]+' to '+mlabel(b):mlabel(a)+' to '+mlabel(b);
+const period=()=>year()?range(Y.months[0],Y.months[Y.months.length-1])+' lists':mlabel(H.months[state.k])+' list';
+function buildYear(){
+  if(!FL||!FL.gross)return;const ms=Object.keys(FL.gross).filter(m=>H.months.includes(m)).sort().slice(-12);if(ms.length<12)return;
+  const P=new Map(),B={},c={games:0,between:0,fide_games:0};
+  for(const m of ms){
+    for(const[a,b,x,y]of FL.gross[m]){const k=a<b?a+b:b+a,e=P.get(k)||P.set(k,a<b?[a,b,0,0]:[b,a,0,0]).get(k);e[2]+=a<b?x:y;e[3]+=a<b?y:x}
+    for(const f in(FL.between||{})[m]||{})B[f]=(B[f]||0)+FL.between[m][f];
+    for(const k in c)c[k]+=((FL.coverage||{})[m]||{})[k]||0}
+  FL.gross.year=[...P.values()];FL.flows.year=FL.gross.year.filter(d=>d[2]!==d[3]).map(([a,b,x,y])=>x>y?[a,b,x-y]:[b,a,y-x]);
+  (FL.between=FL.between||{}).year=B;(FL.coverage=FL.coverage||{}).year=c;
+  Y={months:ms,from:Math.max(0,H.months.indexOf(ms[0])-1),to:H.months.indexOf(ms[11])}}
+const cumPlayed=(f,k)=>f.cum[k]-f.cum[fromK()];
 const METRICS={
   points:{label:'Total points',f:(x,k)=>x.sum[k],show:(x,k)=>big(x.sum[k]),sub:'The ratings of all active players, added up. Mostly a count of players.',key:'total rating points held by active players'},
   above:{label:'Points above 1400',f:(x,k)=>x.above[k],show:(x,k)=>big(x.above[k]),sub:'Rating held above the 1400 floor. Rewards strength as well as numbers.',key:'rating points held above the 1400 floor'},
@@ -272,7 +297,7 @@ function p3(lon,lat,h){if(flat()){const q=proj([lon,lat]);return[q[0],q[1],1,1]}
 
 function spikeItems(){
   const m=cur(),k=state.k,out=[];let max=0;
-  const kk=state.mode==='move'?M-1:k;                       // gains keep one scale while the months play
+  const kk=state.mode==='move'&&!year()?M-1:k;                       // gains keep one scale while the months play
   for(const f of F){const v=m.f(f,kk);if(v!=null&&Math.abs(v)>max)max=Math.abs(v)}
   for(const f of F){if(f.lon==null)continue;const v=m.f(f,k);if(v==null||v===0)continue;if(Math.abs(v)>max)max=Math.abs(v);out.push({f,v})}
   for(const o of out){o.h=Math.abs(o.v)/(max||1);o.sign=o.v<0?-1:1}
@@ -309,7 +334,7 @@ function draw(){
 const relayed=()=>!!FL&&FL.method==='broadcast-games';
 const flowCache=new Map();let lines=[];
 function allFlows(dir){
-  const m=H.months[state.k],g=FL&&FL.gross&&FL.gross[m];dir=dir||state.dir;if(!g)dir='net';const key=m+dir;
+  const m=fm(),g=FL&&FL.gross&&FL.gross[m];dir=dir||state.dir;if(!g)dir='net';const key=m+dir;
   if(!flowCache.has(key)){const at=c=>{const f=fedBy.get(c);return f&&f.lon!=null},L=[];
     if(dir==='both')for(const d of g){L.push({a:d[0],b:d[1],v:d[2]},{a:d[1],b:d[0],v:d[3]})}
     else for(const d of(FL&&FL.flows&&FL.flows[m])||[])L.push({a:d[0],b:d[1],v:d[2]});
@@ -318,7 +343,8 @@ function allFlows(dir){
 const allView=()=>state.mode==='move'&&state.scope==='all'&&allFlows().length>0;
 const shownFlows=()=>state.scope==='all'?allFlows().filter(d=>d.v>=MINS[state.min]):allFlows().filter(d=>d.a===state.sel||d.b===state.sel);
 const lit=d=>!state.hl||(state.hl.length===1?d.a===state.hl[0]||d.b===state.hl[0]:state.hl.includes(d.a)&&state.hl.includes(d.b));
-function balance(){const B=new Map(),at=c=>B.get(c)||B.set(c,{got:0,gave:0}).get(c);for(const d of allFlows('both')){at(d.b).got+=d.v;at(d.a).gave+=d.v}return B}
+function balance(){const B=new Map(),at=c=>B.get(c)||B.set(c,{got:0,gave:0}).get(c);const g=FL.gross&&FL.gross[fm()];
+  if(g)for(const[a,b,x,y]of g){at(a).gave+=x;at(a).got+=y;at(b).gave+=y;at(b).got+=x}else for(const d of allFlows()){at(d.b).got+=d.v;at(d.a).gave+=d.v}return B}
 const unit=(lon,lat)=>{const c=Math.cos(lat*RAD);return[c*Math.cos(lon*RAD),c*Math.sin(lon*RAD),Math.sin(lat*RAD)]};
 // Points along one flow, as unit vectors with a height. Two-way flows bow to opposite sides so neither hides the other.
 function curve(d){
@@ -339,7 +365,7 @@ function arcs(){
     if(a[0]===b[0]&&a[1]===b[1])continue;
     const g=ctx.createLinearGradient(a[0],a[1],b[0],b[1]);g.addColorStop(0,C.loss);g.addColorStop(1,C.gain);
     ctx.beginPath();let pen=false;for(const p of P){if(p[2]){pen?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);pen=true}else pen=false}
-    ctx.strokeStyle=g;ctx.lineWidth=.6+(all?4:3.4)*w;ctx.globalAlpha=(all&&!state.hl?.1+.8*w:.4+.45*w)*(on?1:.06);ctx.stroke();
+    ctx.strokeStyle=g;ctx.lineWidth=.6+(all?4:3.4)*w;ctx.globalAlpha=(all&&!state.hl?.1+.8*w:year()?.18+.7*w:.4+.45*w)*(on?1:.06);ctx.stroke();
     if(on)lines.push({P,n:i})}
   ctx.globalAlpha=1;ctx.lineCap='butt';lines=lines.slice(-120);
 }
@@ -349,7 +375,7 @@ function dots(t){
     out.beginPath();out.arc(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,1.9,0,6.3);out.fill()}
 }
 // All-countries view: one circle per country, sized by what it gained or lost overall in these games.
-function nodeItems(){const B=balance(),r=[];let max=1;for(const[c,b]of B){const f=fedBy.get(c),net=b.got-b.gave;max=Math.max(max,Math.abs(net));r.push({f,net,b})}
+function nodeItems(){const B=balance(),r=[];let max=1;for(const[c,b]of B){const f=fedBy.get(c),net=b.got-b.gave;if(!f||f.lon==null)continue;max=Math.max(max,Math.abs(net));r.push({f,net,b})}
   for(const o of r){o.p=p3(o.f.lon,o.f.lat,0);o.r=1.8+Math.min(11,R*.05)*Math.sqrt(Math.abs(o.net)/max)}return r.filter(o=>o.p[2]>.03).sort((a,b)=>b.r-a.r)}
 function nodes(){
   const N=nodeItems(),near=c=>!state.hl||state.hl.includes(c),placed=[];
@@ -388,30 +414,32 @@ addEventListener('claude:export',e=>e.detail.setRows('#rows',exportRows));
 function renderFlowList(){
   const L=shownFlows(),shown=state.all?L:L.slice(0,15),n=c=>esc(fedBy.get(c).n),h=state.hl,pts=L.reduce((s,d)=>s+d.v,0),max=allFlows()[0].v;
   $('#bars-title').textContent='Largest flows';
-  $('#bars-sub').textContent=nf.format(L.length)+(state.dir==='both'?' flows, each direction counted separately':' net flows')+', '+nf.format(pts)+' points in all, '+mlabel(H.months[state.k])+' list. Tap one to pick it out on the map.';
+  $('#bars-sub').textContent=nf.format(L.length)+(state.dir==='both'?' flows':' net flows')+(state.min?' of '+MINS[state.min]+' points or more':'')+(state.dir==='both'?', each direction counted separately':'')+', '+nf.format(pts)+' points in all, '+period()+'. Tap one to pick it out on the map.';
   $('#rows').innerHTML=shown.map((d,i)=>'<button class="row flow" data-a="'+esc(d.a)+'" data-b="'+esc(d.b)+'"'+(h&&h[0]===d.a&&h[1]===d.b?' aria-current="true"':'')+' aria-label="'+n(d.a)+' to '+n(d.b)+', '+d.v+' points"><span class="rk">'+(i+1)+'</span><span class="nm"><b>'+esc(d.a)+' → '+esc(d.b)+'</b>'+n(d.a)+' to '+n(d.b)+'</span><span class="tr"><i style="width:'+(d.v/max*100).toFixed(1)+'%"></i></span><span class="val">'+nf.format(d.v)+'</span></button>').join('')||'<p class="sub">No flow is this large. Lower the limit to see more.</p>';
   const m=$('#more');m.hidden=L.length<=15;m.textContent=state.all?'Show fewer':'Show all '+nf.format(L.length);
   exportRows=L.map((d,i)=>({Rank:String(i+1),From:d.a+' '+fedBy.get(d.a).n,To:d.b+' '+fedBy.get(d.b).n,Points:String(d.v)}));
 }
+function netRows(){const r=[];for(const[c,b]of balance()){const f=fedBy.get(c);if(f)r.push({f,v:b.got-b.gave})}r.sort((a,b)=>b.v-a.v);r.forEach((d,i)=>{d.rank=i+1;d.txt=signed(d.v)});return r}
 function renderBars(){
-  if(allView())return renderFlowList();
-  const all=rowsData(),move=state.mode==='move';let shown,gapAt=-1;
+  if(allView()&&state.list==='flows')return renderFlowList();
+  const net=allView(),all=net?netRows():rowsData(),move=state.mode==='move';let shown,gapAt=-1;
   if(state.all||all.length<=15)shown=all;
   else if(move){shown=all.slice(0,7).concat(all.slice(-7));gapAt=7}
   else{shown=all.slice(0,12);const s=all.find(d=>d.f.c===state.sel);if(s&&s.rank>12){shown.push(s);gapAt=12}}
-  const max=Math.max(...all.map(d=>Math.abs(d.v)),1e-9),span=mlabel(H.months[0])+' to '+mlabel(H.months[state.k]);
+  const max=Math.max(...all.map(d=>Math.abs(d.v)),1e-9),span=year()?period():mlabel(H.months[0])+' to '+mlabel(H.months[state.k]);
   $('#bars-title').textContent=move?'Net points gained or lost':'Federations by '+METRICS[state.metric].label.toLowerCase();
   let sub=move?MOVES[state.per].sub+', '+span+'.':METRICS[state.metric].sub+' '+mlabel(H.months[state.k])+' list.';
-  if(move&&state.per==='total'){let w=0;for(const f of F)w+=f.cum[state.k];sub+=' All federations together: '+signed(w)+'.'}
+  if(move&&state.per==='total'){let w=0;for(const f of F)w+=cumPlayed(f,state.k);sub+=' All federations together: '+signed(w)+'.'}
+  if(net){const c=(FL.coverage||{})[fm()];$('#bars-title').textContent='Net points against other countries';sub='Points taken minus points given in relayed games, '+period()+'.'+(c&&c.fide_games?' About '+Math.round(c.games/c.fide_games*100)+'% of all rated games.':'')+' Tap a country to see only its flows.'}
   $('#bars-sub').textContent=sub;
   let h='';shown.forEach((d,i)=>{
     if(i===gapAt)h+='<div class="gap">'+(move?(all.length-14)+' federations in between':'…')+'</div>';
     const pct=Math.abs(d.v)/max*(move?50:100);
     const bar=move?'<span class="tr div"><i class="'+(d.v<0?'dn':'up')+'" style="width:'+pct.toFixed(1)+'%"></i></span>':'<span class="tr"><i style="width:'+pct.toFixed(1)+'%"></i></span>';
-    h+='<button class="row" data-c="'+esc(d.f.c)+'"'+(d.f.c===state.sel?' aria-current="true"':'')+'><span class="rk">'+d.rank+'</span><span class="nm"><b>'+esc(d.f.c)+'</b>'+esc(d.f.n)+'</span>'+bar+'<span class="val">'+d.txt+'</span></button>'});
+    h+='<button class="row" data-c="'+esc(d.f.c)+'"'+((net?!!state.hl&&state.hl.length===1&&state.hl[0]===d.f.c:d.f.c===state.sel)?' aria-current="true"':'')+'><span class="rk">'+d.rank+'</span><span class="nm"><b>'+esc(d.f.c)+'</b>'+esc(d.f.n)+'</span>'+bar+'<span class="val">'+d.txt+'</span></button>'});
   $('#rows').innerHTML=h||'<p class="sub">Move the slider past the first month to see changes.</p>';
   const m=$('#more');m.hidden=all.length<=15;m.textContent=state.all?'Show fewer':'Show all '+all.length;
-  exportRows=all.map(d=>({Rank:String(d.rank),Federation:d.f.c+' '+d.f.n,[move?'Net points from games':METRICS[state.metric].label]:d.txt}));
+  exportRows=all.map(d=>({Rank:String(d.rank),Federation:d.f.c+' '+d.f.n,[net?'Net points in relayed games':move?'Net points from games':METRICS[state.metric].label]:d.txt}));
 }
 
 function lrow(label,v,max,cls){const pct=Math.abs(v)/max*50;return'<div class="lrow '+(cls||'')+'"><span>'+label+'</span><span class="tr div">'+(v?'<i class="'+(v<0?'dn':'up')+'" style="width:'+pct.toFixed(1)+'%"></i>':'')+'</span><span class="val">'+signed(v)+'</span></div>'}
@@ -451,47 +479,49 @@ function renderFed(){
   for(let j=1;j<=k;j++){const m=H.months[j],c=FL&&FL.coverage&&FL.coverage[m];if(c&&c.events)cov.push(m);if(pl[m]){home+=pl[m][0];away+=pl[m][1]}}
   const pm=Math.max(Math.abs(home),Math.abs(away),1);
   $('#places').innerHTML=cov.length?'<p class="sub" style="margin-top:12px">Where it was won or lost, from '+cov.length+' month'+(cov.length>1?'s':'')+' of tournament reports ('+mlabel(cov[0])+' to '+mlabel(cov[cov.length-1])+').</p>'+lrow('At events at home',home,pm)+lrow('At events abroad',away,pm):'';
-  if(relayed()){const m=H.months[k],b=FL.between&&FL.between[m];
-    $('#places').innerHTML=b?'<p class="sub" style="margin-top:12px">Relayed games counted for the '+mlabel(m)+' list only, a small part of all games. This includes the extra points a K-factor gap creates, so it differs from the lines on the map.</p>'+lrow('Against players from other countries',b[f.c]||0,Math.max(Math.abs(b[f.c]||0),1)):'<p class="sub" style="margin-top:12px">No game results added for '+mlabel(m)+'.</p>'}
+  if(relayed()){const m=fm(),b=FL.between&&FL.between[m];
+    $('#places').innerHTML=b?'<p class="sub" style="margin-top:12px">Relayed games counted for the '+period()+' only, a small part of all games. This includes the extra points a K-factor gap creates, so it differs from the lines on the map.</p>'+lrow('Against players from other countries',b[f.c]||0,Math.max(Math.abs(b[f.c]||0),1)):'<p class="sub" style="margin-top:12px">No game results added for '+mlabel(m)+'.</p>'}
   const P=[['Games played',played],['New rated players',sum(f.enter)],['Returned from inactivity',sum(f.back)],['Went inactive or left the list',sum(f.exit)],['Transfers in',sum(f.tin)],['Transfers out',sum(f.tout)],['March 2024 adjustment',sum(f.oneoff)]];
   const total=f.sum[k]-f.sum[0],max=Math.max(...P.map(p=>Math.abs(p[1])),Math.abs(total),1);
   $('#ledger-sub').textContent='Change in '+f.n+"'s total points, "+span+'.';
   $('#ledger').innerHTML=P.map(p=>lrow(p[0],p[1],max)).join('')+lrow('Change in total points',total,max,'total');
 }
 function arcKey(){
-  if(!FL)return'';const m=H.months[state.k],c=FL.coverage&&FL.coverage[m];
+  if(!FL)return'';const m=fm(),c=FL.coverage&&FL.coverage[m];
   if(!FL.flows||!FL.flows[m])return' <b>No arcs for '+mlabel(m)+':</b> game results have not been added for this month.';
   if(!relayed())return' Arcs are that month\'s estimated transfers: the red end gives, the blue end receives.';
   const two=state.dir==='both'&&FL.gross&&FL.gross[m],none=state.scope==='one'&&!shownFlows().length;
-  if(none)return' <b>No arcs for '+esc(fedBy.get(state.sel).n)+'</b> in the relayed games on the '+mlabel(m)+' list.';
-  return' <b>Lines</b> are points passing between countries in games relayed on Lichess: the red end gives, the blue end receives, and thicker means more. '+(two?'Each pair has up to two lines, one for each direction.':'Each pair has one line, the difference between the two directions.')+' This is one month: '+nf.format(c.between)+' relayed games between countries on the '+mlabel(m)+' list'+(c.fide_games?'. All the relayed games used are about '+Math.round(c.games/c.fide_games*100)+'% of the games on that list':'')+'. Players under the FIDE flag have no place on the map and are left out.';
+  if(none)return' <b>No arcs for '+esc(fedBy.get(state.sel).n)+'</b> in the relayed games on the '+period()+'.';
+  return' <b>Lines</b> are points passing between countries in games relayed on Lichess: the red end gives, the blue end receives, and thicker means more. '+(two?'Each pair has up to two lines, one for each direction.':'Each pair has one line, the difference between the two directions.')+(year()?' This is 12 months added together: ':' This is one month: ')+nf.format(c.between)+' relayed games between countries on the '+period()+(c.fide_games?'. All the relayed games used are about '+Math.round(c.games/c.fide_games*100)+'% of the games on '+(year()?'those lists':'that list'):'')+'. Players under the FIDE flag have no place on the map, but their games count in the country totals.';
 }
 function renderKey(){
   const m=cur();
   $('#key').innerHTML=state.mode==='hold'
     ?'<span class="sw" style="background:var(--gain)"></span><b>Spike height</b> is '+m.key+'. '+(flat()?'':'Drag to spin. ')+'Tap a spike or a bar to pick a federation.'
-    :allView()?'<span class="sw" style="background:var(--gain)"></span><b>Blue circles</b> received more than they gave along these lines, <span class="sw" style="background:var(--loss)"></span><b>red circles</b> gave more. Bigger means a bigger difference.'+arcKey()
-    :'<span class="sw" style="background:var(--gain)"></span><b>Up</b> is net points won at the board since '+mlabel(H.months[0])+'. <span class="sw" style="background:var(--loss)"></span><b>Down</b> is net lost.'+arcKey();
+    :allView()?'<span class="sw" style="background:var(--gain)"></span><b>Blue circles</b> took more points than they gave in these games, <span class="sw" style="background:var(--loss)"></span><b>red circles</b> gave more. Bigger means a bigger difference.'+arcKey()
+    :'<span class="sw" style="background:var(--gain)"></span><b>Up</b> is net points won at the board '+(year()?'on the '+period():'since '+mlabel(H.months[0]))+'. <span class="sw" style="background:var(--loss)"></span><b>Down</b> is net lost.'+arcKey();
   $('#month-out').textContent=mlabel(H.months[state.k]);
 }
-function renderCtl(){const mv=state.mode==='move',has=!!FL&&(FL.flows||{})[H.months[state.k]]!=null;
-  $('#flow-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-move').hidden=mv&&state.scope==='all'&&has;$('#pills-area').hidden=!flat();$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderAt()}
+function renderCtl(){const mv=state.mode==='move',has=!!FL&&(FL.flows||{})[fm()]!=null;
+  $('#flow-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-move').hidden=mv&&state.scope==='all'&&has;$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!allView();$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderAt()}
 function renderAll(){renderCtl();renderBars();renderFed();renderKey();dirty=true}
 function select(c,spin){state.sel=c;state.auto=false;delete $('#readout').dataset.j;if(spin)spinTo(fedBy.get(c));renderBars();renderFed();renderKey();renderAt();dirty=true}
 function setShape(v){state.shape=v;state.auto=false;tween=null;$('#shape-globe').setAttribute('aria-pressed',v==='globe');$('#shape-flat').setAttribute('aria-pressed',v==='flat');frameMap()}
 function frameMap(){document.body.classList.toggle('flat',flat());document.body.classList.toggle('near',flat()&&state.area!=='world');size();renderAll()}
 function setMode(m){state.mode=m;document.body.classList.toggle('move',m==='move');$('#mode-hold').setAttribute('aria-pressed',m==='hold');$('#mode-move').setAttribute('aria-pressed',m==='move');state.all=false;
-  $('#month').min=m==='move'?1:0;if(m==='move'&&state.k<1)state.k=Math.min(1,M-1);$('#month').value=state.k;renderAll()}
+  $('#month').min=m==='move'?1:0;if(year())state.k=Y.to;else if(m==='move'&&state.k<1)state.k=Math.min(1,M-1);$('#month').value=state.k;renderAll()}
 function stop(){state.playing=false;clearInterval(timer);$('#play').textContent='Play'}
+// A year has thousands of small flows, so it starts with those under 20 points hidden. The slider brings them back.
+function yearMin(){state.min=year()?4:0;$('#min').value=state.min}
 function setK(k){state.k=k;state.hl=null;$('#month').value=k;renderAll()}
-function pills(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.m;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);state.all=false;if(prop==='area')return frameMap();if(prop==='scope')state.hl=null;renderAll()}}
+function pills(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.m;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);state.all=false;if(prop==='area')return frameMap();if(prop==='scope'||prop==='span')state.hl=null;if(prop==='span'){stop();state.k=Y.to;$('#month').value=state.k;yearMin()}renderAll()}}
 
 function wire(){
   $('#mode-hold').onclick=()=>setMode('hold');$('#mode-move').onclick=()=>setMode('move');
-  pills('#pills-hold','metric');pills('#pills-move','per');pills('#pills-scope','scope');pills('#pills-dir','dir');pills('#pills-area','area');
+  pills('#pills-hold','metric');pills('#pills-move','per');pills('#pills-scope','scope');pills('#pills-dir','dir');pills('#pills-area','area');pills('#pills-span','span');pills('#pills-list','list');
   $('#shape-globe').onclick=()=>setShape('globe');$('#shape-flat').onclick=()=>setShape('flat');
   $('#min').oninput=e=>{state.min=+e.target.value;state.all=false;renderAll()};
-  $('#rows').onclick=e=>{const b=e.target.closest('.row');if(!b)return;if(b.dataset.c)return select(b.dataset.c,true);
+  $('#rows').onclick=e=>{const b=e.target.closest('.row');if(!b)return;if(b.dataset.c){const c=b.dataset.c;if(!allView())return select(c,true);const off=state.hl&&state.hl.length===1&&state.hl[0]===c;state.hl=off?null:[c];return select(c,!off)}
     const{a,b:z}=b.dataset,same=state.hl&&state.hl[0]===a&&state.hl[1]===z;state.hl=same?null:[a,z];if(same){renderBars();renderAt();dirty=true}else select(a,true)};
   $('#more').onclick=()=>{state.all=!state.all;renderBars()};
   $('#month').oninput=e=>{stop();setK(+e.target.value)};
@@ -524,7 +554,8 @@ Promise.all([get('data/holdings.json'),get('data/federations.json'),get('world-1
   if(relayed()){
     $('#arcs-how').innerHTML='<b>The arcs cover relayed games only.</b>Lichess relays over-the-board tournaments and publishes the games. For each classical game between two rated players, both rating changes are worked out from FIDE\'s own rules, and the smaller of the two passes from one country to the other. Anything extra, mostly from a K-factor gap, is left out. An event is counted on the first of the next two lists that appears to include it, and events that appear on neither are left out too. Relayed games are a small share of all rated games and lean towards stronger events, so the arcs do not add up to the totals above. Relayed results contain some errors, so treat small arcs as approximate.';
     $('#src').insertAdjacentHTML('beforeend',' Arcs: games from <a href="https://database.lichess.org/#broadcasts">Lichess broadcasts</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, turned into country totals. The arc data is shared under the same licence.')}
-  wire();colors();size();renderAll();
+  buildYear();if(Y)state.span='year';yearMin();
+  wire();colors();size();setMode('move');
   new ResizeObserver(size).observe(cv);
   let cw=0;new ResizeObserver(()=>{const w=$('#chart').clientWidth;if(w&&Math.abs(w-cw)>8){cw=w;if(chartFed)renderChart(chartFed)}}).observe($('#chart'));
   new IntersectionObserver(es=>{visible=es[0].isIntersecting;dirty=true}).observe(cv);

@@ -35,7 +35,7 @@ The arcs come from over-the-board games relayed on Lichess. `pipeline/build_broa
 
 The site has the 12 lists from January to December 2026 (games from December 2025 to November 2026). Coverage is about 7% to 17% of FIDE rated games, depending on the month, and leans towards stronger events. Each run also redoes the month before, because FIDE rates some events a month late. To build several months: `--from 2025-12 --month 2026-11`. Relayed games are CC BY-SA 4.0 from database.lichess.org, so `site/data/flows.json` is shared under CC BY-SA 4.0 too. There are no keys or passwords in this project.
 
-On the page, open **Gains and losses**, then choose **All countries** to see every flow at once. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side.
+The page opens on **Gains and losses** with the latest **12 months together**, added up in the browser from the monthly data; **Month by month** brings back the slider and Play. Choose **All countries** to see every flow at once, with a ranking of countries by net points. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side.
 
 ### Older route, paused
 
