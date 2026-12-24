@@ -33,9 +33,9 @@ The arcs come from over-the-board games relayed on Lichess. `pipeline/build_broa
     python3 pipeline/build_broadcast_flows.py --month 2026-11
     python3 tests/test_broadcast_flows.py
 
-The site has the 12 lists from January to December 2026 (games from December 2025 to November 2026). Coverage is about 7% to 17% of FIDE rated games, depending on the month, and leans towards stronger events. Each run also redoes the month before, because FIDE rates some events a month late. To build several months: `--from 2025-12 --month 2026-11`. Relayed games are CC BY-SA 4.0 from database.lichess.org, so `site/data/flows.json` is shared under CC BY-SA 4.0 too. There are no keys or passwords in this project.
+The site has the 36 lists from January 2024 to December 2026 (games from December 2023 to November 2026). Coverage is about 1% to 5% of FIDE rated games up to April 2024, because few relayed games carried player IDs then, and 7% to 18% since. It leans towards stronger events. Each run also redoes the month before, because FIDE rates some events a month late. To build several months: `--from 2023-12 --month 2026-11`. Relayed games are CC BY-SA 4.0 from database.lichess.org, so `site/data/flows.json` is shared under CC BY-SA 4.0 too. There are no keys or passwords in this project.
 
-The page opens on **Gains and losses** with the latest **12 months together**, added up in the browser from the monthly data; **Month by month** brings back the slider and Play. It shows **All countries** and **Net only**, with a ranking of countries by net points; the small flows are hidden until you lower the limit under the map. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side.
+The page opens on **Gains and losses** with the latest **12 months** added up; **3 years** adds up everything (both are summed in the browser from the monthly data); **Month by month** brings back the slider and Play. It shows **All countries** and **Net only**, with a ranking of countries by net points; the small flows are hidden until you lower the limit under the map. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side.
 
 ### Older route, paused
 

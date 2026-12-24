@@ -59,6 +59,19 @@ assert again["already counted last month"] == 1 and not again["used"]
 assert not b.is_classical({"TimeControl": "50+5"}, "{ [%clk 0:50:00] }") and b.is_classical({"TimeControl": "60+0"}, "{ [%clk 1:00:00] }")
 assert not b.same_game("e4 e5 Nf3 Nc6".split(), "e4 e5 Nf3 Nf6".split())
 assert b.is_classical({"TimeControl": "15+10"}, "{ [%clk 1:30:00] }") and b.is_classical({"TimeControl": "90+30"}, "{ [%clk 0:00:30] } { [%clk 1:29:00] }")
+# older 400-point rules: until February 2024 only the favourite was covered, for the largest gap in each tournament
+O = {1: ("IND", 2500, True, 10, 0), 2: ("ESP", 2050, True, 20, 0), 3: ("ESP", 1900, True, 20, 0)}
+two = lambda day: g(1, 2, "1-0", Date=day) + g(1, 3, "1-0", Date=day, moves="1. d4 { [%clk 1:30:00] } 1... d5 2. c4 e6")
+def points(day):
+    return {k: round(v[0], 1) for k, v in b.collect(io.StringIO(two(day)), O)["per"].items()}
+assert points("2024.02.10") == {1: 1.4, 2: -1.2, 3: -0.4}, points("2024.02.10")
+assert points("2024.03.10") == points("2025.11.10") == {1: 1.6, 2: -1.6, 3: -1.6}
+T = {1: ("IND", 2700, True, 10, 0), 2: ("ESP", 2050, True, 20, 0), 3: ("ESP", 1900, True, 20, 0)}
+top = lambda day: b.collect(io.StringIO(two(day)), T)["per"][1][0]
+assert abs(top("2025.09.10") - 1.6) < 1e-9 and top("2025.10.10") < .2   # 2650 and over: covered until September 2025
+# March 2024: FIDE raised ratings under 2000 after counting the games
+up = b.check({1: [10.0, 1, 40]}, {1: ("IND", 1500, True, 40, 0)}, {1: ("IND", 1706, True, 40, 1)}, "2024-03")
+assert abs(up[1]) < 1e-6
 assert b.prev_month("2026-01") == "2025-12"
 assert b.next_month("2026-12") == "2027-01" and b.next_month("2026-11") == "2026-12"
 print("broadcast flows: ok (FIDE table, time controls, duplicates, filters, K gap, check)")

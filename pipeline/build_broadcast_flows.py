@@ -47,10 +47,15 @@ POINTS = {"1-0": 1.0, "0-1": 0.0, "1/2-1/2": 0.5}
 TAG = re.compile(r'^\[(\w+) "(.*)"\]\s*$')
 
 
-def expected(rating, opponent):
-    """FIDE's scoring probability for one player."""
+def capped(rating, start):
+    """Whether FIDE counts a difference above 400 as 400 for this player, in a tournament that began on this date."""
+    return start < "2025-10-01" or rating < 2650  # since October 2025 players rated 2650 or more are not covered
+
+
+def expected(rating, opponent, cap=None):
+    """FIDE's scoring probability for one player. cap: apply the 400-point rule (default: today's rule)."""
     d = rating - opponent
-    if rating < 2650:  # since October 2025 the 400-point rule no longer covers players rated 2650 or more
+    if cap or (cap is None and rating < 2650):
         d = max(-400, min(400, d))
     p = (50 + bisect.bisect_left(TABLE, abs(d))) / 100
     return p if d >= 0 else round(1 - p, 2)
@@ -271,18 +276,31 @@ def collect(games_in, players, after=None, month=None, carried=(), earlier=None,
         why["held over before and still not rated"] = sum(g["event"] in late for g in found) - len(held)
         found = [g for g in found if g["event"] not in late]
     count = collections.Counter(p for g in found for p in (g["w"], g["b"]))
+    begun = {}
+    for g in [*previous, *found]:
+        if g["date"][:4].isdigit():
+            begun[g["event"]] = min(begun.get(g["event"], "9999"), g["date"])
+    biggest = {}  # until February 2024 only the favourite got the 400-point rule, once a tournament, for the largest gap
+    for i, g in enumerate(found):
+        for pid, me, you in ((g["w"], g["W"], g["B"]), (g["b"], g["B"], g["W"])):
+            gap = me[1] - you[1]
+            if gap > 400 and gap > biggest.get((g["event"], pid), (0,))[0]:
+                biggest[g["event"], pid] = gap, i
     per = {}
-    for g in found:
-        g["d"] = []
+    for i, g in enumerate(found):
+        g["d"], start = [], begun.get(g["event"], f"{month}-15" if month else "9999")
         for pid, me, you, pts in ((g["w"], g["W"], g["B"], g["res"]), (g["b"], g["B"], g["W"], 1 - g["res"])):
+            cap = capped(me[1], start)
+            if start < "2024-03-01":  # and the underdog never did
+                cap = biggest.get((g["event"], pid), (0, None))[1] == i
             total = max(count[pid], after[pid][4] if after and pid in after else 0)
             k = min(me[3], 700 // total)  # K x games may not pass 700
-            change = k * (pts - expected(me[1], you[1]))
+            change = k * (pts - expected(me[1], you[1], cap))
             g["d"].append(change)
             r = per.setdefault(pid, [0.0, 0, k])
             r[0] += change
             r[1] += 1
-    off = {} if after is None else check(per, players, after)
+    off = {} if after is None else check(per, players, after, month and next_month(month))
     flows, between, used = collections.Counter(), collections.defaultdict(float), []
     for g in found:
         if wrong_result(g, off, per):
@@ -304,9 +322,22 @@ def collect(games_in, players, after=None, month=None, carried=(), earlier=None,
     return {"why": why, "flows": flows, "between": between, "per": per, "stats": stats, "off": off, "held": held, "used": used}
 
 
-def check(per, before, after):
+def check(per, before, after, listed=None):
     """{player: FIDE's change minus ours}, for players whose every rated game that month was relayed."""
-    return {p: (after[p][1] - before[p][1]) - pts for p, (pts, n, _k) in per.items() if p in after and after[p][4] == n}
+    out = {}
+    for p, (pts, n, _k) in per.items():
+        if p in after and after[p][4] == n:
+            new = after[p][1]
+            if listed == lists.ADJUST_MONTH and new < 2000:  # undo the one-off rise that FIDE applied after the games
+                mine = whole(before[p][1] + pts)
+                new = before[p][1] + pts + (new - whole(mine + .4 * (2000 - mine))) / .6
+            out[p] = (new - before[p][1]) - pts
+    return out
+
+
+def whole(x):
+    """Round to a whole number, halves away from zero, as FIDE does."""
+    return int(x + .5)
 
 
 def wrong_result(g, off, per):
