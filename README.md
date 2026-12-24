@@ -35,7 +35,18 @@ The arcs come from over-the-board games relayed on Lichess. `pipeline/build_broa
 
 The site has the 36 lists from January 2024 to December 2026 (games from December 2023 to November 2026). Coverage is about 1% to 5% of FIDE rated games up to April 2024, because few relayed games carried player IDs then, and 7% to 18% since. It leans towards stronger events. Each run also redoes the month before, because FIDE rates some events a month late. To build several months: `--from 2023-12 --month 2026-11 --min-games 500` (January 2024 has only 858 usable games). Relayed games are CC BY-SA 4.0 from database.lichess.org, so `site/data/flows.json` is shared under CC BY-SA 4.0 too. There are no keys or passwords in this project.
 
-The page opens on **Gains and losses** with the latest **12 months** added up; **3 years** adds up everything (both are summed in the browser from the monthly data); **Month by month** brings back the slider and Play. It shows **All countries** and **Net only**, with a ranking of countries by net points; the small flows are hidden until you lower the limit under the map. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side.
+The page opens on **Gains and losses** with the latest **12 months** added up; **3 years** adds up everything (both are summed in the browser from the monthly data); **Month by month** brings back the slider and Play. It shows **All countries** and **Net only**, with a ranking of countries by net points; the small flows are hidden until you lower the limit under the map. **Both ways** draws one line per direction; **Net only** draws the difference. **Flat map** shows the whole world without a hidden side. Zoom with the buttons, a pinch, a double click or the + and - keys.
+
+## How it is measured
+
+- **The source is FIDE's own list.** FIDE publishes every standard rating once a month. The list is added up by federation and only the totals are kept.
+- **Only active players count** towards holdings: those with a rated game in the last year, under the flag they are registered with.
+- **Won or lost at the board** is the new rating minus the old one for every player active under the same flag two months running. FIDE also corrects ratings of players who had no games, mostly by a point or two, and on some lists that touches about 50,000 players. Those corrections are included.
+- **The world total is not zero.** Each player's change is their own K-factor times how far they beat expectation, so a junior on K=40 gains more than an adult on K=20 loses to them.
+- **March 2024 is separate.** FIDE raised every standard rating under 2000 by 0.40 x (2000 - rating). That is never counted as won at the board.
+- **Flows cover relayed games only.** For each classical game between two rated players both changes are worked out from FIDE's rules at the time, and the smaller of the two passes from one country to the other. The extra from a K-factor gap is left out. An event is counted on the first of the next two lists that appears to include it, or not at all.
+- **Do not compare the size of one year with another:** coverage grew. Relayed results contain some errors, so small flows are approximate.
+- Players under the FIDE flag have no place on the map, but their games count in the country totals.
 
 ### Older route, paused
 
@@ -44,4 +55,4 @@ The page opens on **Gains and losses** with the latest **12 months** added up; *
 
 ## Credit
 
-Ratings data © FIDE, from the monthly standard rating lists at ratings.fide.com. Map outlines from Natural Earth via world-atlas. Federation coordinates and names are in `site/data/federations.json`.
+Ratings data © FIDE, from the monthly standard rating lists at ratings.fide.com. Map outlines from Natural Earth via world-atlas. Federation coordinates and names are in `site/data/federations.json`. Flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT licence, in `site/flags/`).

@@ -59,6 +59,14 @@ body.move #pills-hold{display:none}
 .time output{font:500 13px/1.2 var(--mono);min-width:76px;text-align:right}
 .globe{width:100%;max-width:min(580px,max(300px,100vh - 270px));aspect-ratio:1/1;margin:0 auto;display:block;touch-action:pan-y;cursor:grab;border-radius:8px}
 .globe:active{cursor:grabbing}
+.map{position:relative} .map.in .globe{touch-action:none;cursor:grab}
+.zoom{position:absolute;right:0;top:0;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.zoom button{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:20px;line-height:1;cursor:pointer}
+.zoom button:disabled{color:var(--ink2);opacity:.5;cursor:default} .zoom .rs{width:auto;padding:0 10px;font-size:13px}
+.fl{display:inline-block;width:20px;height:15px;border-radius:2px;flex:none;object-fit:cover;vertical-align:-2px;background:var(--line)}
+.choose{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+.pick{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:40px;min-width:0;max-width:100%;cursor:pointer;text-overflow:ellipsis}
+#fed-name .fl{width:36px;height:27px;border-radius:3px}
 body.flat .globe{cursor:default;max-width:none;aspect-ratio:2.1/1}
 body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 @media (min-width:900px){body.flat .stage{grid-template-columns:minmax(0,1fr)}}
@@ -71,10 +79,12 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 .key b{color:var(--ink);font-weight:600}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:baseline}
 
-.rows{display:flex;flex-direction:column}
-.row{display:grid;grid-template-columns:26px minmax(0,118px) minmax(40px,1fr) 78px;gap:8px;align-items:center;border:0;background:none;padding:5px 4px;text-align:left;cursor:pointer;border-radius:6px;min-height:34px;width:100%}
+.rows{display:flex;flex-direction:column} .rows.open{max-height:560px;overflow-y:auto;overscroll-behavior:contain;border-block:1px solid var(--line)} .rows.open>*{flex:none}
+.row{display:grid;grid-template-columns:26px minmax(0,158px) minmax(40px,1fr) 78px;gap:8px;align-items:center;border:0;background:none;padding:5px 4px;text-align:left;cursor:pointer;border-radius:6px;min-height:34px;width:100%}
 .row:hover{background:var(--bg)} .row[aria-current="true"]{background:var(--bg);box-shadow:inset 3px 0 0 var(--ink)}
-.row.flow{grid-template-columns:26px minmax(0,230px) minmax(40px,1fr) 52px}
+.row.flow{grid-template-columns:26px minmax(0,1fr) 72px 52px}
+.row .nm .fl{margin-right:7px} .row .ar{color:var(--ink2);margin:0 7px} .row .cd{display:none}
+@media (max-width:599px){.row{grid-template-columns:24px minmax(0,140px) minmax(30px,1fr) 70px} .row.flow{grid-template-columns:24px minmax(0,1fr) 56px 46px} .row.flow .fu{display:none} .row.flow .cd{display:inline}}
 .row.flow .tr i{background:linear-gradient(90deg,var(--loss),var(--gain))}
 .row .rk{font:400 12px var(--mono);color:var(--ink2);text-align:right}
 .row .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -90,10 +100,12 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 .fed{gap:16px}
 .fed-top{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
 .fed-top h2{font-size:28px;font-weight:800;font-stretch:110%}
-.fed-top h2 span{font:500 15px var(--mono);color:var(--ink2);margin-left:8px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .tile{background:var(--card);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .tile span{font-size:12.5px;color:var(--ink2)} .tile b{font:500 19px var(--mono);font-variant-numeric:tabular-nums}
+.tile small{font:400 13px var(--mono);color:var(--ink2);margin-left:8px}
+@media (min-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .two{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line);padding-top:16px}
 @media (min-width:820px){.two{grid-template-columns:1.2fr 1fr}}
 .two h3{font-size:17px;font-weight:700;margin-bottom:6px}
@@ -105,14 +117,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 .lrow{display:grid;grid-template-columns:minmax(0,160px) minmax(40px,1fr) 92px;gap:8px;align-items:center;min-height:30px;font-size:14px}
 .lrow.total{border-top:1px solid var(--line);font-weight:600;margin-top:4px}
 
-.method{display:flex;flex-direction:column;gap:16px}
-.method>h2{font-size:clamp(24px,4.5vw,34px);font-weight:800;font-stretch:110%}
-.bites{display:grid;gap:10px 28px;grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none}
-@media (min-width:760px){.bites{grid-template-columns:1fr 1fr}}
-.bites li{font-size:15px;border-top:1px solid var(--line);padding-top:10px;max-width:64ch} .bites b{display:block}
-.worked{font:400 13px/1.7 var(--mono);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;white-space:pre;margin:8px 0 0}
-.src{font-size:13px;color:var(--ink2);margin:0;max-width:80ch} .src a{color:inherit}
-.credit{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)} .credit p{margin:0 0 4px} .credit a{color:inherit;display:inline-block;padding:4px 0}
+.credit{padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)} .credit p{margin:0 0 4px} .credit p{max-width:90ch} .credit a{color:inherit}
 </style>
 </head>
 <body class="move">
@@ -147,6 +152,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
         <button data-m="all" aria-pressed="true">All countries</button>
         <button data-m="one" aria-pressed="false">One country</button>
       </div>
+      <span class="choose" id="pick-top" hidden><span class="fl"></span><select class="pick" aria-label="Country shown on the map"></select></span>
       <div class="pills" id="pills-span" role="group" aria-label="Time covered" hidden>
         <button data-m="year" aria-pressed="true">12 months</button>
         <button data-m="all" aria-pressed="false" hidden>All months</button>
@@ -158,7 +164,14 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
       <input type="range" id="month" min="0" max="1" value="1" aria-label="Month">
       <output id="month-out" for="month"></output>
     </div>
-    <canvas class="globe" id="globe" tabindex="0" role="img" aria-label="Map of chess federations. Drag the globe to spin it, tap a country to select it. The ranked list beside it holds the same figures."></canvas>
+    <div class="map">
+      <canvas class="globe" id="globe" tabindex="0" role="img" aria-label="Map of chess federations. Drag the globe to spin it, tap a country to select it. The ranked list beside it holds the same figures."></canvas>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button id="zoom-in" aria-label="Zoom in">+</button>
+        <button id="zoom-out" aria-label="Zoom out" disabled>−</button>
+        <button id="zoom-reset" class="rs" hidden>Reset</button>
+      </div>
+    </div>
     <div class="ctl" id="fine-ctl" hidden>
       <div class="pills" id="pills-dir" role="group" aria-label="Direction">
         <button data-m="net" aria-pressed="true">Net only</button>
@@ -179,8 +192,8 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
     <h2 id="bars-title">Federations ranked</h2>
     <p class="sub" id="bars-sub"></p>
     <div class="pills" id="pills-list" role="group" aria-label="What to list" hidden>
-      <button data-m="net" aria-pressed="true">Countries</button>
-      <button data-m="flows" aria-pressed="false">Largest flows</button>
+      <button data-m="flows" aria-pressed="true">Largest flows</button>
+      <button data-m="net" aria-pressed="false">Countries</button>
     </div>
     <div class="rows" id="rows"></div>
     <button class="more" id="more">Show all</button>
@@ -188,7 +201,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 </section>
 
 <section class="plate fed" id="fed" aria-live="polite">
-  <div class="fed-top"><h2 id="fed-name">&nbsp;</h2><span class="tag" id="fed-tag"></span></div>
+  <div class="fed-top"><h2 class="choose" id="fed-name"><span class="fl"></span><select class="pick" aria-label="Choose a country"></select></h2><span class="tag" id="fed-tag"></span></div>
   <div class="tiles" id="tiles"></div>
   <div class="two">
     <div>
@@ -206,28 +219,9 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
   </div>
 </section>
 
-<section class="method">
-  <h2>How this is measured</h2>
-  <ul class="bites">
-    <li><b>The source is FIDE's own list.</b>FIDE publishes every standard rating once a month. This site downloads each list, adds it up by federation and keeps only the totals. No player data is stored or shown.</li>
-    <li><b>Only active players count.</b>FIDE marks a player inactive after a year without a rated game. Holdings are the ratings of active players, under the flag they are registered with, which is not always where they live or play.</li>
-    <li><b>Won or lost at the board.</b>For every player active under the same flag two months running, take the new rating minus the old one and add it up by federation. That is almost entirely rating gained or lost by playing. FIDE sometimes also corrects ratings of players who had no games, and those corrections are included: mostly by a point or two, and on some lists they touch about 50,000 players.</li>
-    <li><b>The world total is not zero.</b>Each player's change is their own K-factor times how far they beat expectation. Under-18s below 2300 and new players have K=40, most players K=20, and anyone who has reached 2400 has K=10. A junior beating an adult gains more than the adult loses.
-<div class="worked" aria-label="Worked example">Junior, K=40, expected 0.25, wins
-Adult,  K=20, expected 0.75, loses
-
-Junior  +40 × 0.75 = +30
-Adult   -20 × 0.75 = -15
-Net new points in the world  +15</div></li>
-    <li><b>March 2024 is booked separately.</b>FIDE raised every standard rating under 2000 by 0.40 × (2000 − rating) and lifted the floor from 1000 to 1400. That one-off is shown on its own line and never counted as points won at the board.</li>
-    <li><b>New and departing players are separate too.</b>A first rating adds points to a country without anyone losing them, and a player going inactive removes them. Both appear in the breakdown, apart from games.</li>
-    <li id="arcs-how" hidden><b>The arcs are an estimate.</b>FIDE's tournament reports give each player's federation and rating change. Inside each event, the points some federations lost are shared among the federations that gained, in proportion to their gains. Points created by K-factor gaps are left out. The home and abroad figures are direct totals, not estimates.</li>
-    <li id="arcs-note"><b>Not shown yet: who took points from whom.</b>The lists say how much each country gained or lost, not which opponents it came from. Country-to-country flows need game results and are being added.</li>
-  </ul>
-  <p class="src" id="src">Source: FIDE monthly standard rating lists, <a href="https://ratings.fide.com/download_lists.phtml">ratings.fide.com</a>. Ratings data © FIDE. Federation totals only.</p>
-</section>
 
 <footer class="credit">
+  <p id="src">Source: FIDE monthly standard rating lists, <a href="https://ratings.fide.com/download_lists.phtml">ratings.fide.com</a>. Ratings data © FIDE. Country totals only.</p>
   <p>Idea and build by Matt Perchard. <a href="https://www.instagram.com/houselinetv/" rel="noopener">@houselinetv on Instagram</a></p>
   <p>Site design and code © 2026 Matt Perchard. Ratings and game data belong to the sources credited above.</p>
 </footer>
@@ -248,8 +242,8 @@ const mlabel=s=>MON[+s.slice(5)-1]+' '+s.slice(0,4);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MINP=200, FLOOR=1400;
 
-let H,G,F=[],fedBy=new Map(),FL=null,land,borders,featById=new Map(),C={},dirty=true,tween=null,W=0,H2=0,R=0,dpr=1,visible=true,timer=null,M=0;
-const state={mode:'move',metric:'points',k:0,sel:'IND',rot:[-48,-26],auto:!reduced,all:false,playing:false,shape:'globe',scope:'all',dir:'net',area:'world',min:0,hl:null,span:'month',list:'net'};
+let H,G,F=[],fedBy=new Map(),FL=null,land,borders,featById=new Map(),C={},dirty=true,tween=null,W=0,H2=0,R=0,R0=0,dpr=1,visible=true,timer=null,M=0;
+const state={mode:'move',metric:'points',k:0,sel:'IND',rot:[-48,-26],auto:!reduced,all:false,playing:false,shape:'globe',scope:'all',dir:'net',area:'world',min:0,hl:null,span:'month',list:'flows',zoom:1,pan:[0,0]};
 // Everything still is drawn once on a hidden canvas (ctx); only the moving dots are redrawn every frame (out).
 const cv=$('#globe'),out=cv.getContext('2d'),base=document.createElement('canvas'),ctx=base.getContext('2d');
 const globe=d3.geoOrthographic().clipAngle(90).precision(.5),flatMap=d3.geoNaturalEarth1().precision(.5),flat=()=>state.shape==='flat';
@@ -257,6 +251,7 @@ const AREAS={world:[[-170,0],[180,0],[0,78],[0,-50]],europe:[[-11,36],[45,36],[-
 const MINS=[1,2,5,10,20,50,100,200];
 let proj=globe;const path=d3.geoPath(proj,ctx),grat=d3.geoGraticule10();
 
+const flag=c=>{const v=(G[c]||{}).flag;return v?'<img class="fl" src="flags/'+v+'.svg" alt="" loading="lazy">':'<span class="fl"></span>'};
 const mean=(f,k)=>f.active[k]?f.sum[k]/f.active[k]:0;
 // The last 12 months with flows, and all of them, can each be shown as one total, stored beside the months as "year" and "all".
 let Y=null;
@@ -292,9 +287,14 @@ const cur=()=>state.mode==='hold'?METRICS[state.metric]:MOVES.total;
 
 function colors(){const s=getComputedStyle(document.documentElement),g=n=>s.getPropertyValue(n).trim();C={ink:g('--ink'),ink2:g('--ink2'),line:g('--line'),ocean:g('--ocean'),land:g('--land'),gain:g('--gain'),loss:g('--loss'),card:g('--card')};dirty=true}
 function size(){const r=cv.getBoundingClientRect();if(!r.width)return;W=r.width;H2=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H2*dpr);base.width=cv.width;base.height=cv.height;
-  if(flat()){proj=flatMap;R=Math.min(H2,W)*.4;proj.fitExtent([[8,state.area==='world'?8:24],[W-8,H2-8]],{type:'MultiPoint',coordinates:AREAS[state.area]})}
-  else{proj=globe;R=Math.min(W,H2)/2*.82;proj.translate([W/2,H2/2+R*.1]).scale(R)}
+  if(flat()){proj=flatMap;R=Math.min(H2,W)*.4;proj.fitExtent([[8,state.area==='world'?8:24],[W-8,H2-8]],{type:'MultiPoint',coordinates:AREAS[state.area]});
+    const z=state.zoom,t=proj.translate(),m=[W/2*(z-1),H2/2*(z-1)];state.pan=state.pan.map((v,i)=>Math.max(-m[i],Math.min(m[i],v)));
+    R0=R;proj.scale(proj.scale()*z).translate([W/2+(t[0]-W/2)*z+state.pan[0],H2/2+(t[1]-H2/2)*z+state.pan[1]])}
+  else{proj=globe;R0=Math.min(W,H2)/2*.82;R=R0*state.zoom;proj.translate([W/2,H2/2+R0*.1]).scale(R)}
   path.projection(proj);dirty=true}
+function setZoom(z,keep){
+  z=Math.max(1,Math.min(8,z));if(z<1.03)z=1;const f=z/state.zoom;state.zoom=z;state.pan=z===1?[0,0]:state.pan.map(v=>v*f);state.auto=false;if(!keep)tween=null;
+  $('.map').classList.toggle('in',z>1);$('#zoom-out').disabled=z===1;$('#zoom-in').disabled=z===8;$('#zoom-reset').hidden=z===1;size()}
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')'}
 let rotFn=d3.geoRotation(state.rot);
 function p3(lon,lat,h){if(flat()){const q=proj([lon,lat]);return[q[0],q[1],1,1]}const r=rotFn([lon,lat]),l=r[0]*RAD,p=r[1]*RAD,cp=Math.cos(p),x=cp*Math.sin(l),y=Math.sin(p),z=cp*Math.cos(l),s=R*(1+h),t=proj.translate();return[t[0]+x*s,t[1]-y*s,z,Math.hypot(x,y)*(1+h)]}
@@ -324,9 +324,9 @@ function draw(){
   ctx.font='500 11px "IBM Plex Mono",ui-monospace,monospace';ctx.textAlign='center';
   const placed=[],labels=[];
   for(const o of items.slice().sort((a,b)=>(b.f.c===state.sel)-(a.f.c===state.sel)||b.h-a.h)){
-    if(!(o.f.c===state.sel||top.includes(o.f.c)))continue;const len=o.h*R*.5,ty=o.sign>0?o.p[1]-len-6:o.p[1]+len+14;
+    if(!(o.f.c===state.sel||top.includes(o.f.c)))continue;const len=o.h*R0*.5,ty=o.sign>0?o.p[1]-len-6:o.p[1]+len+14;
     if(placed.some(q=>Math.abs(q[0]-o.p[0])<30&&Math.abs(q[1]-ty)<14))continue;placed.push([o.p[0],ty]);labels.push(o.f.c)}
-  for(const o of items.sort((a,b)=>a.p[1]-b.p[1])){const [x,y,z]=o.p,a=Math.min(1,z*3.5),len=o.h*R*.5,isSel=o.f.c===state.sel,w=isSel?4.5:3.2,col=o.sign<0?C.loss:C.gain;
+  for(const o of items.sort((a,b)=>a.p[1]-b.p[1])){const [x,y,z]=o.p,a=Math.min(1,z*3.5),len=o.h*R0*.5,isSel=o.f.c===state.sel,w=isSel?4.5:3.2,col=o.sign<0?C.loss:C.gain;
     if(len<1.5){ctx.beginPath();ctx.arc(x,y,1.4,0,6.3);ctx.fillStyle=rgba(col,.8*a);ctx.fill();continue}
     ctx.beginPath();ctx.moveTo(x-w,y);ctx.lineTo(x,y-o.sign*len);ctx.lineTo(x+w,y);ctx.closePath();
     ctx.fillStyle=rgba(col,(isSel?.75:.4)*a);ctx.fill();ctx.strokeStyle=rgba(col,a);ctx.lineWidth=isSel?1.6:1;ctx.stroke();
@@ -346,6 +346,7 @@ function allFlows(dir){
   return flowCache.get(key)}
 const allView=()=>state.mode==='move'&&state.scope==='all'&&allFlows().length>0;
 const shownFlows=()=>state.scope==='all'?allFlows().filter(d=>d.v>=MINS[state.min]):allFlows().filter(d=>d.a===state.sel||d.b===state.sel);
+const flowList=()=>state.mode==='move'&&state.list==='flows'&&allFlows().length>0;
 const lit=d=>!state.hl||(state.hl.length===1?d.a===state.hl[0]||d.b===state.hl[0]:state.hl.includes(d.a)&&state.hl.includes(d.b));
 function balance(){const B=new Map(),at=c=>B.get(c)||B.set(c,{got:0,gave:0}).get(c);const g=FL.gross&&FL.gross[fm()];
   if(g)for(const[a,b,x,y]of g){at(a).gave+=x;at(a).got+=y;at(b).gave+=y;at(b).got+=x}else for(const d of allFlows()){at(d.b).got+=d.v;at(d.a).gave+=d.v}return B}
@@ -380,21 +381,21 @@ function dots(t){
 }
 // All-countries view: one circle per country, sized by what it gained or lost overall in these games.
 function nodeItems(){const B=balance(),r=[];let max=1;for(const[c,b]of B){const f=fedBy.get(c),net=b.got-b.gave;if(!f||f.lon==null)continue;max=Math.max(max,Math.abs(net));r.push({f,net,b})}
-  for(const o of r){o.p=p3(o.f.lon,o.f.lat,0);o.r=1.8+Math.min(11,R*.05)*Math.sqrt(Math.abs(o.net)/max)}return r.filter(o=>o.p[2]>.03).sort((a,b)=>b.r-a.r)}
+  for(const o of r){o.p=p3(o.f.lon,o.f.lat,0);o.r=1.8+Math.min(11,R0*.05)*Math.min(1.6,Math.sqrt(state.zoom))*Math.sqrt(Math.abs(o.net)/max)}return r.filter(o=>o.p[2]>.03).sort((a,b)=>b.r-a.r)}
 function nodes(){
   const N=nodeItems(),near=c=>!state.hl||state.hl.includes(c),placed=[];
   for(const o of N){const col=o.net<0?C.loss:C.gain,a=(near(o.f.c)?1:.3)*(flat()?1:Math.min(1,o.p[2]*3.5));
     ctx.beginPath();ctx.arc(o.p[0],o.p[1],o.r,0,6.3);ctx.fillStyle=rgba(col,.55*a);ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=rgba(C.card,.9*a);ctx.stroke()}
   ctx.font='500 11px "IBM Plex Mono",ui-monospace,monospace';ctx.textAlign='center';
   const first=state.hl||[],L=N.slice().sort((a,b)=>first.includes(b.f.c)-first.includes(a.f.c));let n=0;
-  for(const o of L){if(n>=(state.area!=='world'&&flat()?40:14)&&!first.includes(o.f.c))break;const x=o.p[0],y=o.p[1]-o.r-4;if(x<12||x>W-12||y<10||y>H2)continue;
+  for(const o of L){if(n>=(state.area!=='world'&&flat()?40:14)*state.zoom&&!first.includes(o.f.c))break;const x=o.p[0],y=o.p[1]-o.r-4;if(x<12||x>W-12||y<10||y>H2)continue;
     if(placed.some(q=>Math.abs(q[0]-x)<30&&Math.abs(q[1]-y)<13))continue;placed.push([x,y]);n++;
     ctx.lineWidth=3;ctx.strokeStyle=rgba(C.card,.85);ctx.strokeText(o.f.c,x,y);ctx.fillStyle=C.ink;ctx.fillText(o.f.c,x,y)}
 }
 function nearest(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=e.pointerType==='touch'?30:22;
   for(const o of allView()?nodeItems():spikeItems()){const p=o.p||p3(o.f.lon,o.f.lat,0);if(p[2]<.05)continue;const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=o.f}}return best}
 function renderAt(f){
-  const el=$('#at');el.hidden=!allView();if(el.hidden)return;const h=state.hl;
+  const el=$('#at');el.hidden=!allView()&&!(state.mode==='move'&&state.hl&&state.hl.length===2);if(el.hidden)return;const h=state.hl;
   if(!f&&h&&h.length===2){const F2=allFlows('both'),v=(a,b)=>{const d=F2.find(d=>d.a===a&&d.b===b);return nf.format(d?d.v:0)},n=c=>esc(fedBy.get(c).n);
     el.innerHTML='<b>'+n(h[0])+'</b> gave '+n(h[1])+' '+v(h[0],h[1])+' points and got '+v(h[1],h[0])+' back.';return}
   f=f||(h&&fedBy.get(h[0]));if(!f){el.textContent='Point at a country for its figures. Tap it to see only its flows.';return}
@@ -409,23 +410,26 @@ function frame(t){
   }
   requestAnimationFrame(frame);
 }
-function spinTo(f){if(f.lon==null||flat())return;const lat=Math.max(-25,Math.min(38,f.lat-14));let a=state.rot.slice(),b=[-f.lon,-lat];b[0]=a[0]+((((b[0]-a[0])%360)+540)%360-180);
+function spinTo(f){if(f.lon==null)return;if(flat()){if(state.zoom>1){const p=proj([f.lon,f.lat]);state.pan=[state.pan[0]+W/2-p[0],state.pan[1]+H2/2-p[1]];size()}return}const lat=Math.max(-70,Math.min(state.zoom>1?70:38,f.lat-14/state.zoom));let a=state.rot.slice(),b=[-f.lon,-lat];b[0]=a[0]+((((b[0]-a[0])%360)+540)%360-180);
   if(reduced){state.rot=b;dirty=true}else tween={a,b,t0:performance.now()}}
 
 function rowsData(){const m=cur(),k=state.k;const r=F.map(f=>({f,v:m.f(f,k)})).filter(d=>d.v!=null&&(state.mode==='move'||d.v>0)).sort((a,b)=>b.v-a.v);r.forEach((d,i)=>{d.rank=i+1;d.txt=m.show(d.f,k)});return r}
 let exportRows=[];
 addEventListener('claude:export',e=>e.detail.setRows('#rows',exportRows));
+const MOST=300;
+function more(n,first){const m=$('#more');m.hidden=n<=first;m.textContent=state.all?'Show fewer':n>MOST?'Show the top '+MOST:'Show all '+nf.format(n);m.setAttribute('aria-expanded',state.all);$('#rows').classList.toggle('open',state.all&&n>first)}
 function renderFlowList(){
-  const L=shownFlows(),shown=state.all?L:L.slice(0,15),n=c=>esc(fedBy.get(c).n),h=state.hl,pts=L.reduce((s,d)=>s+d.v,0),max=allFlows()[0].v;
-  $('#bars-title').textContent='Largest flows';
-  $('#bars-sub').textContent=nf.format(L.length)+(state.dir==='both'?' flows':' net flows')+(state.min?' of '+MINS[state.min]+' points or more':'')+(state.dir==='both'?', each direction counted separately':'')+', '+nf.format(pts)+' points in all, '+period()+'. Tap one to pick it out on the map.';
-  $('#rows').innerHTML=shown.map((d,i)=>'<button class="row flow" data-a="'+esc(d.a)+'" data-b="'+esc(d.b)+'"'+(h&&h[0]===d.a&&h[1]===d.b?' aria-current="true"':'')+' aria-label="'+n(d.a)+' to '+n(d.b)+', '+d.v+' points"><span class="rk">'+(i+1)+'</span><span class="nm"><b>'+esc(d.a)+' → '+esc(d.b)+'</b>'+n(d.a)+' to '+n(d.b)+'</span><span class="tr"><i style="width:'+(d.v/max*100).toFixed(1)+'%"></i></span><span class="val">'+nf.format(d.v)+'</span></button>').join('')||'<p class="sub">No flow is this large. Lower the limit to see more.</p>';
-  const m=$('#more');m.hidden=L.length<=15;m.textContent=state.all?'Show fewer':'Show all '+nf.format(L.length);
+  const one=state.scope==='one',L=shownFlows(),shown=L.slice(0,state.all?MOST:15),n=c=>esc(fedBy.get(c).n),h=state.hl,max=L.length?L[0].v:1,at=c=>flag(c)+'<span class="fu">'+n(c)+'</span><span class="cd">'+esc(c)+'</span>';
+  const b=one&&balance().get(state.sel);
+  $('#bars-title').textContent=one?'Largest flows: '+fedBy.get(state.sel).n:'Largest flows';
+  $('#bars-sub').textContent=(b?'Net '+signed(b.got-b.gave)+' points. ':'')+nf.format(L.length)+(!one&&state.min?' flows of '+MINS[state.min]+' points or more':' flows')+', '+period()+'. Tap one to pick it out on the map.';
+  $('#rows').innerHTML=shown.map((d,i)=>'<button class="row flow" data-a="'+esc(d.a)+'" data-b="'+esc(d.b)+'"'+(h&&h[0]===d.a&&h[1]===d.b?' aria-current="true"':'')+' aria-label="'+n(d.a)+' to '+n(d.b)+', '+d.v+' points"><span class="rk">'+(i+1)+'</span><span class="nm">'+at(d.a)+'<span class="ar">→</span>'+at(d.b)+'</span><span class="tr"><i style="width:'+(d.v/max*100).toFixed(1)+'%"></i></span><span class="val">'+nf.format(d.v)+'</span></button>').join('')||'<p class="sub">'+(one?'No relayed games against other countries here.':'No flow is this large. Lower the limit to see more.')+'</p>';
+  more(L.length,15);
   exportRows=L.map((d,i)=>({Rank:String(i+1),From:d.a+' '+fedBy.get(d.a).n,To:d.b+' '+fedBy.get(d.b).n,Points:String(d.v)}));
 }
 function netRows(){const r=[];for(const[c,b]of balance()){const f=fedBy.get(c);if(f)r.push({f,v:b.got-b.gave})}r.sort((a,b)=>b.v-a.v);r.forEach((d,i)=>{d.rank=i+1;d.txt=signed(d.v)});return r}
 function renderBars(){
-  if(allView()&&state.list==='flows')return renderFlowList();
+  if(flowList())return renderFlowList();
   const net=allView(),all=net?netRows():rowsData(),move=state.mode==='move';let shown,gapAt=-1;
   if(state.all||all.length<=15)shown=all;
   else if(move){shown=all.slice(0,7).concat(all.slice(-7));gapAt=7}
@@ -434,15 +438,15 @@ function renderBars(){
   $('#bars-title').textContent=move?'Net points gained or lost':'Federations by '+METRICS[state.metric].label.toLowerCase();
   let sub=move?MOVES.total.sub+', '+span+'.':METRICS[state.metric].sub+' '+mlabel(H.months[state.k])+' list.';
   if(move){let w=0;for(const f of F)w+=cumPlayed(f,state.k);sub+=' All federations together: '+signed(w)+'.'}
-  if(net){const c=(FL.coverage||{})[fm()];$('#bars-title').textContent='Net points against other countries';sub='Points taken minus points given in relayed games, '+period()+'.'+(c&&c.fide_games?' About '+Math.round(c.games/c.fide_games*100)+'% of all rated games.':'')+' Tap a country to see only its flows.'}
+  if(net){const c=(FL.coverage||{})[fm()];$('#bars-title').textContent='Net points against other countries';sub='Points taken minus points given, '+period()+'.'+(c&&c.fide_games?'':'')+' Tap a country to see only its flows.'}
   $('#bars-sub').textContent=sub;
   let h='';shown.forEach((d,i)=>{
     if(i===gapAt)h+='<div class="gap">'+(move?(all.length-14)+' federations in between':'…')+'</div>';
     const pct=Math.abs(d.v)/max*(move?50:100);
     const bar=move?'<span class="tr div"><i class="'+(d.v<0?'dn':'up')+'" style="width:'+pct.toFixed(1)+'%"></i></span>':'<span class="tr"><i style="width:'+pct.toFixed(1)+'%"></i></span>';
-    h+='<button class="row" data-c="'+esc(d.f.c)+'"'+((net?!!state.hl&&state.hl.length===1&&state.hl[0]===d.f.c:d.f.c===state.sel)?' aria-current="true"':'')+'><span class="rk">'+d.rank+'</span><span class="nm"><b>'+esc(d.f.c)+'</b>'+esc(d.f.n)+'</span>'+bar+'<span class="val">'+d.txt+'</span></button>'});
+    h+='<button class="row" data-c="'+esc(d.f.c)+'"'+((net?!!state.hl&&state.hl.length===1&&state.hl[0]===d.f.c:d.f.c===state.sel)?' aria-current="true"':'')+'><span class="rk">'+d.rank+'</span><span class="nm" title="'+esc(d.f.c)+'">'+flag(d.f.c)+esc(d.f.n)+'</span>'+bar+'<span class="val">'+d.txt+'</span></button>'});
   $('#rows').innerHTML=h||'<p class="sub">Move the slider past the first month to see changes.</p>';
-  const m=$('#more');m.hidden=all.length<=15;m.textContent=state.all?'Show fewer':'Show all '+all.length;
+  more(all.length,15);
   exportRows=all.map(d=>({Rank:String(d.rank),Federation:d.f.c+' '+d.f.n,[net?'Net points in relayed games':move?'Net points from games':METRICS[state.metric].label]:d.txt}));
 }
 
@@ -467,9 +471,9 @@ function chartHover(e){const f=chartFed;if(!f||M<2)return;const r=$('#chart').ge
   for(const el of $('#chart').querySelectorAll('rect'))el.setAttribute('stroke',+el.dataset.j===j?'var(--ink)':'none')}
 function renderFed(){
   const f=fedBy.get(state.sel);if(!f)return;const k=state.k;
-  const rank=key=>{const m=METRICS[key],v=m.f(f,k);if(v==null)return'';return' · #'+(F.filter(x=>(m.f(x,k)||0)>v).length+1)};
+  const rank=key=>{const m=METRICS[key],v=m.f(f,k);if(v==null)return'';return'<small>#'+(F.filter(x=>(m.f(x,k)||0)>v).length+1)+'</small>'};
   let world=0;for(const x of F)world+=x.active[k];
-  $('#fed-name').innerHTML=esc(f.n)+'<span>'+esc(f.c)+'</span>';$('#fed-tag').textContent=mlabel(H.months[k])+' list';
+  for(const el of document.querySelectorAll('.choose')){el.querySelector('.fl').outerHTML=flag(f.c).replace(' loading="lazy"','');el.querySelector('.pick').value=f.c}$('#fed-tag').textContent=mlabel(H.months[k])+' list';
   const T=[['Active players',nf.format(f.active[k])+rank('active')],['All rated players',nf.format(f.rated[k])],['Average rating, active',f.active[k]?nf.format(Math.round(mean(f,k)))+rank('mean'):'n/a'],['Top rating',f.top[k]?nf.format(f.top[k]):'n/a'],
     ['Active players on K=40',f.active[k]?(f.k40[k]/f.active[k]*100).toFixed(0)+'%':'n/a'],['Share of world active players',world?(f.active[k]/world*100).toFixed(1)+'%':'n/a'],['Total points',big(f.sum[k])+rank('points')],['Points above 1400',big(f.above[k])+rank('above')]];
   $('#tiles').innerHTML=T.map(t=>'<div class="tile"><span>'+t[0]+'</span><b>'+t[1]+'</b></div>').join('');
@@ -483,8 +487,6 @@ function renderFed(){
   for(let j=1;j<=k;j++){const m=H.months[j],c=FL&&FL.coverage&&FL.coverage[m];if(c&&c.events)cov.push(m);if(pl[m]){home+=pl[m][0];away+=pl[m][1]}}
   const pm=Math.max(Math.abs(home),Math.abs(away),1);
   $('#places').innerHTML=cov.length?'<p class="sub" style="margin-top:12px">Where it was won or lost, from '+cov.length+' month'+(cov.length>1?'s':'')+' of tournament reports ('+mlabel(cov[0])+' to '+mlabel(cov[cov.length-1])+').</p>'+lrow('At events at home',home,pm)+lrow('At events abroad',away,pm):'';
-  if(relayed()){const m=fm(),b=FL.between&&FL.between[m];
-    $('#places').innerHTML=b?'<p class="sub" style="margin-top:12px">Relayed games counted for the '+period()+' only, a small part of all games. This includes the extra points a K-factor gap creates, so it differs from the lines on the map.</p>'+lrow('Against players from other countries',b[f.c]||0,Math.max(Math.abs(b[f.c]||0),1)):'<p class="sub" style="margin-top:12px">No game results added for '+mlabel(m)+'.</p>'}
   const P=[['Games played',played],['New rated players',sum(f.enter)],['Returned from inactivity',sum(f.back)],['Went inactive or left the list',sum(f.exit)],['Transfers in',sum(f.tin)],['Transfers out',sum(f.tout)],['March 2024 adjustment',sum(f.oneoff)]];
   const total=f.sum[k]-f.sum[0],max=Math.max(...P.map(p=>Math.abs(p[1])),Math.abs(total),1);
   $('#ledger-sub').textContent='Change in '+f.n+"'s total points, "+span+'.';
@@ -494,23 +496,24 @@ function arcKey(){
   if(!FL)return'';const m=fm(),c=FL.coverage&&FL.coverage[m];
   if(!FL.flows||!FL.flows[m])return' <b>No arcs for '+mlabel(m)+':</b> game results have not been added for this month.';
   if(!relayed())return' Arcs are that month\'s estimated transfers: the red end gives, the blue end receives.';
-  const two=state.dir==='both'&&FL.gross&&FL.gross[m],none=state.scope==='one'&&!shownFlows().length;
+  const none=state.scope==='one'&&!shownFlows().length;
   if(none)return' <b>No arcs for '+esc(fedBy.get(state.sel).n)+'</b> in the relayed games on the '+period()+'.';
-  return' <b>Lines</b> are points passing between countries in games relayed on Lichess: the red end gives, the blue end receives, and thicker means more. '+(two?'Each pair has up to two lines, one for each direction.':'Each pair has one line, the difference between the two directions.')+(year()?' This is '+span().months.length+' months added together: ':' This is one month: ')+nf.format(c.between)+' relayed games between countries on the '+period()+(c.fide_games?'. All the relayed games used are about '+Math.round(c.games/c.fide_games*100)+'% of the games on '+(year()?'those lists':'that list'):'')+'. Players under the FIDE flag have no place on the map, but their games count in the country totals.';
+  return' <b>Lines</b> run from the country that lost points (red end) to the one that took them (blue end). Thicker means more. '+nf.format(c.between)+' relayed games between countries'+(c.fide_games?', from about '+Math.round(c.games/c.fide_games*100)+'% of all rated games':'')+'.';
 }
 function renderKey(){
   const m=cur();
   $('#key').innerHTML=state.mode==='hold'
     ?'<span class="sw" style="background:var(--gain)"></span><b>Spike height</b> is '+m.key+'. '+(flat()?'':'Drag to spin. ')+'Tap a spike or a bar to pick a federation.'
-    :allView()?'<span class="sw" style="background:var(--gain)"></span><b>Blue circles</b> took more points than they gave in these games, <span class="sw" style="background:var(--loss)"></span><b>red circles</b> gave more. Bigger means a bigger difference.'+arcKey()
+    :allView()?'<span class="sw" style="background:var(--gain)"></span><b>Blue circles</b> took more points than they gave, <span class="sw" style="background:var(--loss)"></span><b>red circles</b> gave more.'+arcKey()
     :'<span class="sw" style="background:var(--gain)"></span><b>Up</b> is net points won at the board '+(year()?'on the '+period():'since '+mlabel(H.months[0]))+'. <span class="sw" style="background:var(--loss)"></span><b>Down</b> is net lost.'+arcKey();
   $('#month-out').textContent=mlabel(H.months[state.k]);
 }
 function renderCtl(){const mv=state.mode==='move';
-  $('#flow-ctl').hidden=$('#fine-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!allView();$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderAt()}
+  $('#flow-ctl').hidden=$('#fine-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!(mv&&allFlows().length);$('#pick-top').hidden=!(mv&&state.scope==='one');$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderAt()}
 function renderAll(){renderCtl();renderBars();renderFed();renderKey();dirty=true}
-function select(c,spin){state.sel=c;state.auto=false;delete $('#readout').dataset.j;if(spin)spinTo(fedBy.get(c));renderBars();renderFed();renderKey();renderAt();dirty=true}
-function setShape(v){state.shape=v;state.auto=false;tween=null;$('#shape-globe').setAttribute('aria-pressed',v==='globe');$('#shape-flat').setAttribute('aria-pressed',v==='flat');frameMap()}
+function choose(c){state.hl=allView()?[c]:null;select(c,true)}
+function select(c,spin){state.sel=c;if(state.scope==='one'){state.hl=null;state.all=false}state.auto=false;delete $('#readout').dataset.j;if(spin)spinTo(fedBy.get(c));renderBars();renderFed();renderKey();renderAt();dirty=true}
+function setShape(v){state.shape=v;setZoom(1);$('#shape-globe').setAttribute('aria-pressed',v==='globe');$('#shape-flat').setAttribute('aria-pressed',v==='flat');frameMap()}
 function frameMap(){document.body.classList.toggle('flat',flat());document.body.classList.toggle('near',flat()&&state.area!=='world');size();renderAll()}
 function setMode(m){state.mode=m;document.body.classList.toggle('move',m==='move');$('#mode-hold').setAttribute('aria-pressed',m==='hold');$('#mode-move').setAttribute('aria-pressed',m==='move');state.all=false;
   $('#month').min=m==='move'?1:0;if(year())state.k=span().to;else if(m==='move'&&state.k<1)state.k=Math.min(1,M-1);$('#month').value=state.k;renderAll()}
@@ -518,28 +521,40 @@ function stop(){state.playing=false;clearInterval(timer);$('#play').textContent=
 // A year has thousands of small flows, so it starts with those under 50 points hidden, or 100 for all of them. The slider brings them back.
 function yearMin(){state.min=year()?state.span==='all'?6:5:0;$('#min').value=state.min}
 function setK(k){state.k=k;state.hl=null;$('#month').value=k;renderAll()}
-function pills(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.m;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);state.all=false;if(prop==='area')return frameMap();if(prop==='scope'||prop==='span')state.hl=null;if(prop==='span'){stop();state.k=Y.year.to;$('#month').value=state.k;yearMin()}renderAll()}}
+function pills(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.m;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);state.all=false;if(prop==='area'){setZoom(1);return frameMap()}if(prop==='scope'||prop==='span')state.hl=null;if(prop==='span'){stop();state.k=Y.year.to;$('#month').value=state.k;yearMin()}renderAll()}}
 
 function wire(){
+  const names=F.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(f=>'<option value="'+esc(f.c)+'">'+esc(f.n)+'</option>').join('');
+  for(const el of document.querySelectorAll('.pick')){el.innerHTML=names;el.onchange=()=>choose(el.value)}
+  $('#zoom-in').onclick=()=>{const from=state.zoom;setZoom(from*1.6);if(from===1&&(state.hl||state.scope==='one'))spinTo(fedBy.get(state.hl?state.hl[0]:state.sel))};$('#zoom-out').onclick=()=>setZoom(state.zoom/1.6);$('#zoom-reset').onclick=()=>setZoom(1);
   $('#mode-hold').onclick=()=>setMode('hold');$('#mode-move').onclick=()=>setMode('move');
   pills('#pills-hold','metric');pills('#pills-scope','scope');pills('#pills-dir','dir');pills('#pills-area','area');pills('#pills-span','span');pills('#pills-list','list');
   $('#shape-globe').onclick=()=>setShape('globe');$('#shape-flat').onclick=()=>setShape('flat');
   $('#min').oninput=e=>{state.min=+e.target.value;state.all=false;renderAll()};
   $('#rows').onclick=e=>{const b=e.target.closest('.row');if(!b)return;if(b.dataset.c){const c=b.dataset.c;if(!allView())return select(c,true);const off=state.hl&&state.hl.length===1&&state.hl[0]===c;state.hl=off?null:[c];return select(c,!off)}
-    const{a,b:z}=b.dataset,same=state.hl&&state.hl[0]===a&&state.hl[1]===z;state.hl=same?null:[a,z];if(same){renderBars();renderAt();dirty=true}else select(a,true)};
+    const{a,b:z}=b.dataset,same=state.hl&&state.hl[0]===a&&state.hl[1]===z;state.hl=same?null:[a,z];if(same||state.scope==='one'){renderBars();renderAt();dirty=true}else select(a,true)};
   $('#more').onclick=()=>{state.all=!state.all;renderBars()};
   $('#month').oninput=e=>{stop();setK(+e.target.value)};
   $('#play').onclick=()=>{if(state.playing)return stop();state.playing=true;$('#play').textContent='Pause';if(state.k>=M-1){const i=allView()?H.months.findIndex(m=>FL.flows[m]):-1;setK(i>0?i:state.mode==='move'?1:0)}timer=setInterval(()=>{if(state.k>=M-1)return stop();setK(state.k+1)},650)};
   $('#chart').addEventListener('pointermove',chartHover);$('#chart').addEventListener('pointerdown',chartHover);
-  let drag=null;
-  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,r:state.rot.slice(),moved:false,touch:e.pointerType==='touch'};state.auto=false;tween=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-  cv.addEventListener('pointermove',e=>{if(!drag){if(allView()&&e.pointerType!=='touch')renderAt(nearest(e));return}if(flat())return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(!drag.moved)return;const s=62/R;state.rot=[drag.r[0]+dx*s,drag.touch?drag.r[1]:Math.max(-70,Math.min(70,drag.r[1]-dy*s))];dirty=true});
-  cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved){const f=nearest(e);
+  let drag=null,pinch=null;const fingers=new Map(),gap=()=>{const[a,b]=[...fingers.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
+  // Trackpad pinch arrives as ctrl+wheel. A plain wheel still scrolls the page.
+  cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();setZoom(state.zoom*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.01))},{passive:false});
+  cv.addEventListener('dblclick',()=>setZoom(state.zoom*1.6));
+  cv.addEventListener('pointerdown',e=>{fingers.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    if(fingers.size===2){drag=null;pinch={d:gap(),z:state.zoom};return}
+    drag={x:e.clientX,y:e.clientY,r:state.rot.slice(),p:state.pan.slice(),moved:false,touch:e.pointerType==='touch'};state.auto=false;tween=null});
+  cv.addEventListener('pointermove',e=>{if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.clientX,e.clientY]);if(pinch&&fingers.size===2)return setZoom(pinch.z*gap()/pinch.d);
+    if(!drag){if(allView()&&e.pointerType!=='touch')renderAt(nearest(e));return}
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(!drag.moved)return;
+    if(flat()){if(state.zoom>1){state.pan=[drag.p[0]+dx,drag.p[1]+dy];size()}return}
+    const s=62/R;state.rot=[drag.r[0]+dx*s,drag.touch&&state.zoom===1?drag.r[1]:Math.max(-70,Math.min(70,drag.r[1]-dy*s))];dirty=true});
+  cv.addEventListener('pointerup',e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=null;if(drag&&!drag.moved){const f=nearest(e);
     if(allView()){const same=f&&state.hl&&state.hl.length===1&&state.hl[0]===f.c;state.hl=f&&!same?[f.c]:null;if(f)select(f.c,false);else{renderBars();renderAt();dirty=true}}
     else if(f)select(f.c,false)}drag=null});
   cv.addEventListener('pointerleave',()=>{if(!drag)renderAt()});
-  cv.addEventListener('pointercancel',()=>{drag=null});
-  cv.addEventListener('keydown',e=>{const d={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(!d||flat())return;e.preventDefault();state.auto=false;tween=null;state.rot=[state.rot[0]+d[0],Math.max(-70,Math.min(70,state.rot[1]+d[1]))];dirty=true});
+  cv.addEventListener('pointercancel',e=>{fingers.delete(e.pointerId);pinch=null;drag=null});
+  cv.addEventListener('keydown',e=>{if(e.key==='+'||e.key==='='||e.key==='-'){if(e.metaKey||e.ctrlKey)return;e.preventDefault();return setZoom(state.zoom*(e.key==='-'?1/1.6:1.6))}const d={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(!d||(flat()&&state.zoom===1))return;e.preventDefault();state.auto=false;tween=null;if(flat()){state.pan=[state.pan[0]-d[0]*6,state.pan[1]-d[1]*6];size();return}state.rot=[state.rot[0]+d[0]/state.zoom,Math.max(-70,Math.min(70,state.rot[1]+d[1]/state.zoom))];dirty=true});
 }
 
 const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
@@ -554,10 +569,7 @@ Promise.all([get('data/holdings.json'),get('data/federations.json'),get('world-1
   topojson.feature(w,w.objects.countries).features.forEach(f=>featById.set(String(f.id).padStart(3,'0'),f));
   $('#stamp').textContent='FIDE standard lists, '+mlabel(H.months[0])+' to '+mlabel(H.months[M-1]);
   $('#src').insertAdjacentText('beforeend',' Last built '+(H.generated||'')+'.');
-  if(FL){$('#arcs-note').hidden=true;$('#arcs-how').hidden=false}
-  if(relayed()){
-    $('#arcs-how').innerHTML='<b>The arcs cover relayed games only.</b>Lichess relays over-the-board tournaments and publishes the games. For each classical game between two rated players, both rating changes are worked out from FIDE\'s own rules at the time, and the smaller of the two passes from one country to the other. Anything extra, mostly from a K-factor gap, is left out. An event is counted on the first of the next two lists that appears to include it, and events that appear on neither are left out too. Relayed games are a small share of all rated games, from about 1% on the January 2024 list to between 7% and 18% since May 2024, so do not compare the size of one year with another. They also lean towards stronger events, so the arcs do not add up to the totals above. Relayed results contain some errors, so treat small arcs as approximate.';
-    $('#src').insertAdjacentHTML('beforeend',' Arcs: games from <a href="https://database.lichess.org/#broadcasts">Lichess broadcasts</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, turned into country totals. The arc data is shared under the same licence.')}
+  if(relayed())$('#src').insertAdjacentHTML('beforeend',' Flows: games from <a href="https://database.lichess.org/#broadcasts">Lichess broadcasts</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, turned into country totals and shared under the same licence. They cover relayed games only, so treat small flows as approximate. <a href="https://github.com/hellohouseline-lab/rating-globe#how-it-is-measured">How it is worked out</a>.');
   buildYear();if(Y)state.span='year';yearMin();
   wire();colors();size();setMode('move');
   new ResizeObserver(size).observe(cv);
