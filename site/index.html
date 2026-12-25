@@ -117,7 +117,9 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 .lrow{display:grid;grid-template-columns:minmax(0,160px) minmax(40px,1fr) 92px;gap:8px;align-items:center;min-height:30px;font-size:14px}
 .lrow.total{border-top:1px solid var(--line);font-weight:600;margin-top:4px}
 
-.credit{padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)} .credit p{margin:0 0 4px} .credit p{max-width:90ch} .credit a{color:inherit}
+.ig{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap} .ig:hover{border-color:var(--ink)} .modes .ig{margin-left:auto}
+@media (max-width:599px){.modes .ig{padding:0 9px;gap:5px;font-size:13px}}
+.credit{padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)} .credit p{margin:0 0 4px} .credit p{max-width:90ch} .credit a:not(.ig){color:inherit} .credit .by{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0;font-size:14px;color:var(--ink)}
 </style>
 </head>
 <body class="move">
@@ -136,6 +138,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
       <button id="shape-flat" aria-pressed="false">Flat map</button>
     </div>
     <span class="tag" id="stamp">FIDE standard list</span>
+    <a class="ig" href="https://www.instagram.com/houselinetv/" target="_blank" rel="noopener" aria-label="@houselinetv on Instagram, opens in a new tab"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg>@houselinetv</a>
   </div>
 </header>
 
@@ -223,7 +226,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
 
 <footer class="credit">
   <p id="src">Source: FIDE monthly standard rating lists, <a href="https://ratings.fide.com/download_lists.phtml">ratings.fide.com</a>. Ratings data © FIDE. Country totals only.</p>
-  <p>Idea and build by Matt Perchard. <a href="https://www.instagram.com/houselinetv/" rel="noopener">@houselinetv on Instagram</a></p>
+  <p class="by">Idea and build by Matt Perchard. <a class="ig" href="https://www.instagram.com/houselinetv/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg>Follow @houselinetv on Instagram</a></p>
   <p>Site design and code © 2026 Matt Perchard. Ratings and game data belong to the sources credited above.</p>
 </footer>
 
@@ -499,7 +502,7 @@ function arcKey(){
   if(!relayed())return' Arcs are that month\'s estimated transfers: the red end gives, the blue end receives.';
   const none=state.scope==='one'&&!shownFlows().length;
   if(none)return' <b>No arcs for '+esc(fedBy.get(state.sel).n)+'</b> in the relayed games on the '+period()+'.';
-  return' <b>Lines</b> run from the country that lost points (red end) to the one that took them (blue end). Thicker means more. '+nf.format(c.between)+' over-the-board games between countries, relayed live on Lichess'+(c.fide_games?', from about '+Math.round(c.games/c.fide_games*100)+'% of all rated games':'')+'.';
+  return' <b>Lines</b> run from the country that lost points (red end) to the one that took them (blue end). Thicker means more. '+nf.format(c.between)+' games between countries, out of '+nf.format(c.games)+' relayed live on Lichess'+(c.fide_games?'. Those relayed games are about '+Math.round(c.games/c.fide_games*100)+'% of all FIDE-rated over-the-board classical games':'')+'.';
 }
 function renderKey(){
   const m=cur();
