@@ -180,7 +180,7 @@ body.flat.near .globe{aspect-ratio:4/3;max-height:640px}
         <button data-m="net" aria-pressed="true">Net only</button>
         <button data-m="both" aria-pressed="false">Both ways</button>
       </div>
-      <label id="min-ctl"><span id="min-lab">Hide net flows under</span> <input type="range" id="min" min="0" max="7" value="0"><output id="min-out" for="min"></output></label>
+      <label id="min-ctl">Lines on the map <input type="range" id="min" min="0" max="7" value="4"><output id="min-out" for="min"></output></label>
     </div>
     <p class="sub" id="min-note" hidden></p>
     <div class="pills" id="pills-area" role="group" aria-label="Part of the map" hidden>
@@ -247,12 +247,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const MINP=200, FLOOR=1400;
 
 let H,G,F=[],fedBy=new Map(),FL=null,land,borders,featById=new Map(),C={},dirty=true,tween=null,W=0,H2=0,R=0,R0=0,dpr=1,visible=true,timer=null,M=0;
-const state={mode:'move',metric:'points',k:0,sel:'IND',rot:[-48,-26],auto:!reduced,all:false,playing:false,shape:'globe',scope:'all',dir:'net',area:'world',min:0,hl:null,span:'month',list:'flows',zoom:1,pan:[0,0]};
+const state={mode:'move',metric:'points',k:0,sel:'IND',rot:[-48,-26],auto:!reduced,all:false,playing:false,shape:'globe',scope:'all',dir:'net',area:'world',min:4,hl:null,span:'month',list:'flows',zoom:1,pan:[0,0]};
 // Everything still is drawn once on a hidden canvas (ctx); only the moving dots are redrawn every frame (out).
 const cv=$('#globe'),out=cv.getContext('2d'),base=document.createElement('canvas'),ctx=base.getContext('2d');
 const globe=d3.geoOrthographic().clipAngle(90).precision(.5),flatMap=d3.geoNaturalEarth1().precision(.5),flat=()=>state.shape==='flat';
 const AREAS={world:[[-170,0],[180,0],[0,78],[0,-50]],europe:[[-11,36],[45,36],[-11,66],[45,66]],asia:[[45,-8],[145,-8],[45,52],[145,52]],americas:[[-125,-40],[-35,-40],[-125,52],[-35,52]]};
-const MINS=[1,2,5,10,20,50,100,200];
+const TOPS=[25,50,100,250,500,1000,2000,Infinity]; // how many of the biggest lines to draw
 let proj=globe;const path=d3.geoPath(proj,ctx),grat=d3.geoGraticule10();
 
 const flag=c=>{const v=(G[c]||{}).flag;return v?'<img class="fl" src="flags/'+v+'.svg" alt="" loading="lazy">':'<span class="fl"></span>'};
@@ -349,7 +349,7 @@ function allFlows(dir){
     flowCache.set(key,L.filter(d=>d.v>0&&at(d.a)&&at(d.b)).sort((x,y)=>y.v-x.v))}
   return flowCache.get(key)}
 const allView=()=>state.mode==='move'&&state.scope==='all'&&allFlows().length>0;
-const shownFlows=()=>state.scope==='all'?allFlows().filter(d=>d.v>=MINS[state.min]):allFlows().filter(d=>d.a===state.sel||d.b===state.sel);
+const shownFlows=()=>state.scope==='all'?allFlows().slice(0,TOPS[state.min]):allFlows().filter(d=>d.a===state.sel||d.b===state.sel);
 const flowList=()=>state.mode==='move'&&state.list==='flows'&&allFlows().length>0;
 const lit=d=>!state.hl||(state.hl.length===1?d.a===state.hl[0]||d.b===state.hl[0]:state.hl.includes(d.a)&&state.hl.includes(d.b));
 function balance(){const B=new Map(),at=c=>B.get(c)||B.set(c,{got:0,gave:0}).get(c);const g=FL.gross&&FL.gross[fm()];
@@ -426,8 +426,8 @@ function renderFlowList(){
   const one=state.scope==='one',L=shownFlows(),shown=L.slice(0,state.all?MOST:15),n=c=>esc(fedBy.get(c).n),h=state.hl,max=L.length?L[0].v:1,at=c=>flag(c)+'<span class="fu">'+n(c)+'</span><span class="cd">'+esc(c)+'</span>';
   const b=one&&balance().get(state.sel);
   $('#bars-title').textContent=one?'Largest flows: '+fedBy.get(state.sel).n:'Largest flows';
-  $('#bars-sub').textContent=(b?'Net '+signed(b.got-b.gave)+' points. ':'')+nf.format(L.length)+(!one&&state.min?(state.dir==='both'?' flows of ':' net flows of ')+MINS[state.min]+' points or more':' flows')+', '+period()+'. Tap one to pick it out on the map.';
-  $('#rows').innerHTML=shown.map((d,i)=>'<button class="row flow" data-a="'+esc(d.a)+'" data-b="'+esc(d.b)+'"'+(h&&h[0]===d.a&&h[1]===d.b?' aria-current="true"':'')+' aria-label="'+n(d.a)+' to '+n(d.b)+', '+d.v+' points"><span class="rk">'+(i+1)+'</span><span class="nm">'+at(d.a)+'<span class="ar">→</span>'+at(d.b)+'</span><span class="tr"><i style="width:'+(d.v/max*100).toFixed(1)+'%"></i></span><span class="val">'+nf.format(d.v)+'</span></button>').join('')||'<p class="sub">'+(one?'No relayed games against other countries here.':'No flow is this large. Lower the limit to see more.')+'</p>';
+  $('#bars-sub').textContent=(b?'Net '+signed(b.got-b.gave)+' points. ':'')+(!one&&L.length<allFlows().length?'The '+nf.format(L.length)+' biggest of '+nf.format(allFlows().length):nf.format(L.length))+(state.dir==='both'?' flows, ':' net flows, ')+period()+'. Tap one to pick it out on the map.';
+  $('#rows').innerHTML=shown.map((d,i)=>'<button class="row flow" data-a="'+esc(d.a)+'" data-b="'+esc(d.b)+'"'+(h&&h[0]===d.a&&h[1]===d.b?' aria-current="true"':'')+' aria-label="'+n(d.a)+' to '+n(d.b)+', '+d.v+' points"><span class="rk">'+(i+1)+'</span><span class="nm">'+at(d.a)+'<span class="ar">→</span>'+at(d.b)+'</span><span class="tr"><i style="width:'+(d.v/max*100).toFixed(1)+'%"></i></span><span class="val">'+nf.format(d.v)+'</span></button>').join('')||'<p class="sub">'+(one?'No relayed games against other countries here.':'No flows here.')+'</p>';
   more(L.length,15);
   exportRows=L.map((d,i)=>({Rank:String(i+1),From:d.a+' '+fedBy.get(d.a).n,To:d.b+' '+fedBy.get(d.b).n,Points:String(d.v)}));
 }
@@ -513,12 +513,12 @@ function renderKey(){
   $('#month-out').textContent=mlabel(H.months[state.k]);
 }
 function renderCtl(){const mv=state.mode==='move';
-  $('#flow-ctl').hidden=$('#fine-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!(mv&&allFlows().length);$('#pick-top').hidden=!(mv&&state.scope==='one');$('#min-out').textContent=state.min?MINS[state.min]+' points':'off';renderMinNote();renderAt()}
-// What the limit measures: by default the gap left between two countries, not all the points that changed hands.
+  $('#flow-ctl').hidden=$('#fine-ctl').hidden=!(mv&&FL);$('#pills-dir').hidden=!(FL&&FL.gross);$('#min-ctl').hidden=state.scope!=='all';$('#pills-area').hidden=!flat();$('#pills-span').hidden=!Y;$('#time').hidden=year();$('#pills-list').hidden=!(mv&&allFlows().length);$('#pick-top').hidden=!(mv&&state.scope==='one');$('#min-out').textContent=TOPS[state.min]<allFlows().length?'top '+nf.format(TOPS[state.min]):'all '+nf.format(allFlows().length);renderMinNote();renderAt()}
+// All the points that changed hands, and why the lines are smaller than that.
 function renderMinNote(){
-  const el=$('#min-note'),both=state.dir==='both'&&!!FL&&!!FL.gross,on=allView()&&relayed()&&!!FL.gross;el.hidden=!on;$('#min-lab').textContent=both?'Hide flows under':'Hide net flows under';if(!on)return;
-  const L=allFlows(),n=shownFlows().length,d=L[0],n2=c=>esc(fedBy.get(c).n),of=(a,b)=>(allFlows('both').find(x=>x.a===a&&x.b===b)||{v:0}).v;
-  el.innerHTML=(both?'Each direction has its own line. ':'A net flow is what is left between two countries after points each way cancel out. '+n2(d.a)+' gave '+n2(d.b)+' '+nf.format(of(d.a,d.b))+' and got '+nf.format(of(d.b,d.a))+' back, so that line is '+nf.format(d.v)+'. ')+'Showing '+nf.format(n)+' of '+nf.format(L.length)+' lines.'}
+  const el=$('#min-note'),on=allView()&&relayed()&&!!FL.gross;el.hidden=!on;if(!on)return;
+  const B=allFlows('both'),d=allFlows()[0],n=c=>esc(fedBy.get(c).n),of=(a,b)=>(B.find(x=>x.a===a&&x.b===b)||{v:0}).v;
+  el.innerHTML='<b>'+nf.format(B.reduce((t,x)=>t+x.v,0))+' points</b> changed hands between countries in these games. '+(state.dir==='both'?'Each direction has its own line.':'Points going each way cancel out, so each line is only what is left: '+n(d.a)+' gave '+n(d.b)+' '+nf.format(of(d.a,d.b))+' and got '+nf.format(of(d.b,d.a))+' back, so that line is '+nf.format(d.v)+'.')}
 function renderAll(){renderCtl();renderBars();renderFed();renderKey();dirty=true}
 function choose(c){state.hl=allView()?[c]:null;select(c,true)}
 function select(c,spin){state.sel=c;if(state.scope==='one'){state.hl=null;state.all=false}state.auto=false;delete $('#readout').dataset.j;if(spin)spinTo(fedBy.get(c));renderBars();renderFed();renderKey();renderAt();dirty=true}
@@ -528,9 +528,8 @@ function setMode(m){state.mode=m;document.body.classList.toggle('move',m==='move
   $('#month').min=m==='move'?1:0;if(year())state.k=span().to;else if(m==='move'&&state.k<1)state.k=Math.min(1,M-1);$('#month').value=state.k;renderAll()}
 function stop(){state.playing=false;clearInterval(timer);$('#play').textContent='Play'}
 // A year has thousands of small flows, so it starts with those under 50 points hidden, or 100 for all of them. The slider brings them back.
-function yearMin(){state.min=year()?state.span==='all'?6:5:0;$('#min').value=state.min}
 function setK(k){state.k=k;state.hl=null;$('#month').value=k;renderAll()}
-function pills(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.m;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);state.all=false;if(prop==='area'){setZoom(1);return frameMap()}if(prop==='scope'||prop==='span')state.hl=null;if(prop==='span'){stop();state.k=Y.year.to;$('#month').value=state.k;yearMin()}renderAll()}}
+function pills(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.m;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);state.all=false;if(prop==='area'){setZoom(1);return frameMap()}if(prop==='scope'||prop==='span')state.hl=null;if(prop==='span'){stop();state.k=Y.year.to;$('#month').value=state.k;}renderAll()}}
 
 function wire(){
   const names=F.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(f=>'<option value="'+esc(f.c)+'">'+esc(f.n)+'</option>').join('');
@@ -539,7 +538,7 @@ function wire(){
   $('#mode-hold').onclick=()=>setMode('hold');$('#mode-move').onclick=()=>setMode('move');
   pills('#pills-hold','metric');pills('#pills-scope','scope');pills('#pills-dir','dir');pills('#pills-area','area');pills('#pills-span','span');pills('#pills-list','list');
   $('#shape-globe').onclick=()=>setShape('globe');$('#shape-flat').onclick=()=>setShape('flat');
-  $('#min').oninput=e=>{state.min=+e.target.value;state.all=false;renderAll()};
+  $('#min').value=state.min;$('#min').oninput=e=>{state.min=+e.target.value;state.all=false;renderAll()};
   $('#rows').onclick=e=>{const b=e.target.closest('.row');if(!b)return;if(b.dataset.c){const c=b.dataset.c;if(!allView())return select(c,true);const off=state.hl&&state.hl.length===1&&state.hl[0]===c;state.hl=off?null:[c];return select(c,!off)}
     const{a,b:z}=b.dataset,same=state.hl&&state.hl[0]===a&&state.hl[1]===z;state.hl=same?null:[a,z];if(same||state.scope==='one'){renderBars();renderAt();dirty=true}else select(a,true)};
   $('#more').onclick=()=>{state.all=!state.all;renderBars()};
@@ -579,7 +578,7 @@ Promise.all([get('data/holdings.json'),get('data/federations.json'),get('world-1
   $('#stamp').textContent='FIDE standard lists, '+mlabel(H.months[0])+' to '+mlabel(H.months[M-1]);
   $('#src').insertAdjacentText('beforeend',' Last built '+(H.generated||'')+'.');
   if(relayed())$('#src').insertAdjacentHTML('beforeend',' Flows: over-the-board tournament games from <a href="https://database.lichess.org/#broadcasts">Lichess broadcasts</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, turned into country totals and shared under the same licence. They cover relayed games only, so treat small flows as approximate. <a href="https://github.com/hellohouseline-lab/rating-globe#how-it-is-measured">How it is worked out</a>.');
-  buildYear();if(Y)state.span='year';yearMin();
+  buildYear();if(Y)state.span='year';
   wire();colors();size();setMode('move');
   new ResizeObserver(size).observe(cv);
   let cw=0;new ResizeObserver(()=>{const w=$('#chart').clientWidth;if(w&&Math.abs(w-cw)>8){cw=w;if(chartFed)renderChart(chartFed)}}).observe($('#chart'));
